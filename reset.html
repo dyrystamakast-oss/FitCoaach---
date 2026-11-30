@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Восстановление пароля · FitCoach</title>
+<style>body{font:17px system-ui;background:#101412;color:#f5f7f5;margin:0}main{max-width:25rem;margin:10vh auto;padding:20px}input,button{box-sizing:border-box;width:100%;padding:14px;margin:10px 0;border-radius:8px;font:inherit}button{background:#66de95;color:#08200f;border:0}a{color:#91e6af}p{line-height:1.5}</style></head>
+<body><main><h1>Восстановление пароля</h1><form><label id="label" for="value">Почта аккаунта FitCoach</label><input id="value" type="email" autocomplete="email" required><button>Получить письмо</button></form><p role="status"></p><a href="./">Перейти ко входу в FitCoach</a></main>
+<script>
+'use strict';
+const api = 'https://rpuoctpihutzcpaxbowi.supabase.co/auth/v1';
+const headers = {apikey:'sb_publishable_65ykdA0EvoLpvyQ-WwtlZA_VeYV-KRj','Content-Type':'application/json'};
+const hash = new URLSearchParams(location.hash.slice(1));
+const token = hash.get('type') === 'recovery' && hash.get('access_token');
+const form = document.querySelector('form'), input = document.querySelector('input'), button = document.querySelector('button'), status = document.querySelector('[role=status]');
+if (location.hash) history.replaceState(null,'',location.pathname);
+if (token) {
+  document.querySelector('label').textContent = 'Новый пароль FitCoach';
+  input.type = 'password'; input.autocomplete = 'new-password'; input.minLength = 8;
+  button.textContent = 'Сохранить новый пароль';
+} else if (hash.has('error')) status.textContent = 'Ссылка недействительна. Запроси новое письмо.';
+form.addEventListener('submit', async event => {
+  event.preventDefault(); button.disabled = true; status.textContent = 'Подожди…';
+  try {
+    const path = token ? '/user' : '/recover?redirect_to=' + encodeURIComponent(location.origin + location.pathname);
+    const res = await fetch(api + path, {method:token ? 'PUT' : 'POST',
+      headers:token ? {...headers,Authorization:'Bearer ' + token} : headers,
+      body:JSON.stringify(token ? {password:input.value} : {email:input.value.trim()})});
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(res.status === 429 ? 'Достигнут лимит писем. Попробуй позже.' : (err.msg || err.message || 'Ошибка ' + res.status));
+    }
+    input.value = ''; form.hidden = true;
+    status.textContent = token ? 'Пароль сохранён. Перейди ко входу и введи новый пароль.' : 'Проверь почту и открой ссылку из самого нового письма для восстановления.';
+  } catch (error) {status.textContent = error.message; button.disabled = false;}
+});
+</script></body></html>
