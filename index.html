@@ -5,13 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#F4FAEF">
 <title>FitCoach</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="FitCoach">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 :root { --bg: #F5F8F2; --card: #FFFFFF; --field: #F6F9F2; --tint: #EEF8E6; --line: #E5ECDF; --line2: #EEF3EA; --track: #E7EEE2; --seg: #E9F0E4;
   --ink: #13201A; --ink2: #66756B; --ink3: #8A988F; --accent: #1B7F46; --focus: #7FD16A;
@@ -477,8 +470,18 @@ html.dark .err-num { color: #2A1512; }
     <div class="logo">F</div>
     <div class="brand">FitCoach</div>
     <h2 class="title">Тренируй. Контролируй.</h2>
-    <button class="big-btn big-green" onclick="chooseRole('trainer')">Я ТРЕНЕР</button>
-    <button class="big-btn big-dark" onclick="chooseRole('client')">Я КЛИЕНТ</button>
+    <p class="row-sub" data-fitcoach-cloud-status role="status" hidden></p>
+    <div id="fitcoach-role-actions">
+      <button class="big-btn big-green" onclick="chooseRole('trainer')">Я ТРЕНЕР</button>
+      <button class="big-btn big-dark" onclick="chooseRole('client')">Я КЛИЕНТ</button>
+    </div>
+    <form id="web-auth" hidden>
+      <label class="label" for="web-auth-email">Электронная почта</label>
+      <input id="web-auth-email" type="email" autocomplete="email" required>
+      <p id="web-auth-status" class="row-sub" role="status"></p>
+      <button type="submit" id="web-auth-submit" class="big-btn big-green">Отправить ссылку</button>
+      <button type="button" id="web-auth-back" class="big-btn big-dark">Назад</button>
+    </form>
   </div>
 </div>
 
@@ -1057,6 +1060,11 @@ html.dark .err-num { color: #2A1512; }
       <div class="info-line"><span class="muted">Сохранение:</span> <span id="db-status">—</span></div>
       <div class="info-line"><span class="muted">ПИН-код:</span> <span id="db-pin-state">выключен</span></div>
       <div class="db-msg" id="db-warn"></div>
+      <div class="db-msg" data-fitcoach-cloud-status role="status" hidden></div>
+      <div id="web-account-actions" hidden>
+        <button class="small-btn" onclick="fitCoachWebAuth.signOut(this)">Выйти из аккаунта</button>
+        <div class="db-msg" id="web-signout-status" role="status"></div>
+      </div>
       <div class="db-btns">
         <button class="small-btn" onclick="backupCopy()">Скопировать копию</button>
         <button class="small-btn" onclick="backupDownload()">Скачать копию</button>
@@ -1065,7 +1073,7 @@ html.dark .err-num { color: #2A1512; }
       <div class="db-msg" id="db-copy-msg"></div>
       <div id="db-restore" style="display:none;">
         <div class="db-msg">Выберите файл копии или вставьте текст копии:</div>
-        <div class="db-btns"><button class="small-btn" onclick="pickBackupFile()">Выбрать файл</button><button class="small-btn" onclick="restoreFromText()">Восстановить из текста</button><button class="small-btn" onclick="restoreAuto()">Из авто-копии (без фото)</button></div>
+        <div class="db-btns"><button class="small-btn" onclick="pickBackupFile()">Выбрать файл</button><button class="small-btn" onclick="restoreFromText()">Восстановить из текста</button><button class="small-btn" onclick="restoreAuto()">Из авто-копии (без фото)</button><button class="small-btn" id="db-device-copy" onclick="restoreDeviceCopy()" style="display:none;">Из последней копии на устройстве</button></div>
         <input type="file" accept=".json,.txt,text/plain,application/json" id="bk-file" style="display:none;" onchange="onBackupFile()">
         <textarea class="db-text" id="bk-text" placeholder="Вставьте сюда текст резервной копии"></textarea>
       </div>
@@ -1075,7 +1083,7 @@ html.dark .err-num { color: #2A1512; }
         <button class="small-btn" id="db-pin-off" onclick="pinOffStart()" style="display:none;">Выключить ПИН</button>
         <button class="small-btn" id="db-lock-now" onclick="lockNow()" style="display:none;">Заблокировать</button>
       </div>
-      <div class="db-msg">Данные хранятся только на этом устройстве, в памяти приложения. ПИН-код защищает вход в приложение, но данные не шифрует. Делайте копию раз в неделю и перед очисткой данных телефона.</div>
+      <div class="db-msg"><span id="db-local-note">Данные хранятся только на этом устройстве, в памяти приложения.</span> ПИН-код защищает вход в приложение, но данные не шифрует. Делайте копию раз в неделю и перед очисткой данных телефона.</div>
       <div class="sec-title">Корзина</div>
       <div id="db-trash"></div>
       <div class="db-btns"><button class="small-btn bad" onclick="wipeAsk()">Удалить все данные</button></div>
@@ -1245,7 +1253,14 @@ html.dark .err-num { color: #2A1512; }
 <div id="lightbox" onclick="closeLightbox()"><img id="lightbox-img" alt=""></div>
 <div id="exinfo"><div class="sheet" id="exinfo-body"></div></div>
 
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.97.0"></script>
+<script src="supabase-config.js"></script>
+<script src="cloud.js"></script>
+<script src="web-auth.js"></script>
 <script>
+try { fitCoachCloud; } catch (e) { window.fitCoachCloud = { enabled: false, telegramLaunch: false }; }
+try { fitCoachWebAuth; } catch (e) { window.fitCoachWebAuth = { open: function () {}, signOut: function () {}, finishLogin: function () { return Promise.resolve(); } }; }
 var clients = [];
 var trainings = [];
 var nextClientId = 1;
@@ -1333,7 +1348,15 @@ function findClientByName(name) {
   return null;
 }
 
-function chooseRole(role) {
+async function chooseRole(role, codeVerified) {
+  if (role === 'trainer' && fitCoachCloud.enabled) {
+    if (!await fitCoachCloud.open(openCloudWorkspace)) {
+      if (!fitCoachCloud.telegramLaunch && !codeVerified) fitCoachWebAuth.open();
+      return;
+    }
+    document.getElementById('web-account-actions').hidden = fitCoachCloud.telegramLaunch;
+    if (pinIsSet()) lockNow();
+  }
   document.getElementById('screen-role').style.display = 'none';
   if (role === 'trainer') {
     document.getElementById('screen-trainer').style.display = 'block';
@@ -1691,8 +1714,12 @@ var clientsTab = 0;
 var formAvatar = '';
 var avaTarget = 'form';
 
+function safePhoto(value) {
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(value || '') ? value : '';
+}
+
 function avatarHtml(c, cls, extra) {
-  if (c.photo) {
+  if (safePhoto(c.photo)) {
     return '<div class="' + cls + ' ava-img" style="background-image:url(' + c.photo + ');' + (extra || '') + '"></div>';
   }
   return '<div class="' + cls + ' av' + ((c.id || 0) % 6) + '" style="' + (extra || '') + '">' + esc(c.name.charAt(0).toUpperCase()) + '</div>';
@@ -4348,7 +4375,7 @@ function ptRenderFood() {
   for (var j = 0; j < list.length; j++) {
     var m = list[j];
     html += '<div class="row" style="align-items:flex-start;">' +
-      (m.photo ? '<img class="ph-img" style="width:64px;height:64px;min-width:64px;margin-right:12px;" src="' + m.photo + '" alt="">' : lead(mealArt(m.meal, 52))) +
+      (m.photo ? '<img class="ph-img" style="width:64px;height:64px;min-width:64px;margin-right:12px;" src="' + safePhoto(m.photo) + '" alt="">' : lead(mealArt(m.meal, 52))) +
       '<div class="row-info"><div class="row-name" style="white-space:normal;">' + esc(m.meal) + (m.sent ? ' ✓' : '') + '</div>' +
       '<div class="row-sub">' + esc(m.text) + '</div>' + macroLine(m) + '</div>' +
       (m.kcal !== '' ? '<div class="time-badge" style="margin:0 8px;">' + esc(m.kcal) + '</div>' : '') +
@@ -4411,7 +4438,7 @@ function ptOpenSend() {
   for (i = 0; i < unsent.length; i++) {
     if (unsent[i].photo) {
       photos = photos + 1;
-      ph += '<div><div class="muted" style="font-size:13px;">' + esc(unsent[i].meal) + ', ' + formatDate(unsent[i].date).slice(0, 5) + '</div><img class="ph-img" src="' + unsent[i].photo + '" alt=""></div>';
+      ph += '<div><div class="muted" style="font-size:13px;">' + esc(unsent[i].meal) + ', ' + formatDate(unsent[i].date).slice(0, 5) + '</div><img class="ph-img" src="' + safePhoto(unsent[i].photo) + '" alt=""></div>';
     }
   }
   document.getElementById('ps-summary').innerHTML = nothing ? 'Нечего отправлять: новых записей и изменений данных нет.' :
@@ -6358,7 +6385,7 @@ function showExInfo(id, keep) {
     '<div class="anat-bg" style="flex:1;text-align:center;border-radius:20px;padding:10px 4px 6px;"><svg viewBox="30 0 140 400" style="width:78%;max-height:260px;">' + bodySvg('f', m) + '</svg><div style="font-size:12px;color:#B9C7D3;">Спереди</div></div>' +
     '<div class="anat-bg" style="flex:1;text-align:center;border-radius:20px;padding:10px 4px 6px;"><svg viewBox="30 0 140 400" style="width:78%;max-height:260px;">' + bodySvg('b', m) + '</svg><div style="font-size:12px;color:#B9C7D3;">Сзади</div></div></div>'; }
   if (ex.photo) {
-    h += '<div class="label">Моё фото</div><img class="ph-img" src="' + ex.photo + '" alt="" onclick="showExPhoto(' + ex.id + ')">';
+    h += '<div class="label">Моё фото</div><img class="ph-img" src="' + safePhoto(ex.photo) + '" alt="" onclick="showExPhoto(' + ex.id + ')">';
   }
   document.getElementById('exinfo-body').innerHTML = h;
   document.getElementById('exinfo').style.display = 'flex';
@@ -6442,7 +6469,7 @@ function exThumb(name, px) {
   var inner = exFigureTile(ex, w, px, exCtxGender());
   var timg = exImgFor(ex, exCtxGender());
   if (timg) { inner = '<span class="mus-tile" style="width:' + w + 'px;height:' + px + 'px;background:#0E1116 url(' + timg + ') no-repeat 0 50%;background-size:auto 100%;"></span>'; }
-  var cover = ex.photo || '';
+  var cover = safePhoto(ex.photo);
   if (cover) {
     w = px;
     inner = '<span class="mus-tile" style="width:' + px + 'px;height:' + px + 'px;"><img class="exph" src="' + cover + '" alt=""></span>';
@@ -7518,6 +7545,31 @@ function applyData(d) {
   }
 }
 
+var blankCloudWorkspace;
+
+function openCloudWorkspace(workspace) {
+  if (workspace.snapshot) {
+    try { applyData(workspace.snapshot); } catch (error) {
+      applyData(JSON.parse(blankCloudWorkspace));
+      throw new Error('Не удалось прочитать облачную копию FitCoach. Сохранение приостановлено.');
+    }
+  }
+  var suffix = ':' + workspace.owner;
+  DB_KEY += suffix;
+  DB_BAK += suffix;
+  DB_BAK_DAY += suffix;
+  DB_TIME += suffix;
+  DB_PIN += suffix;
+  renderClientSelect();
+  renderCalendar();
+  renderDay();
+  document.getElementById("db-device-copy").style.display = "inline-block";
+  document.getElementById("db-local-note").textContent = "Синхронизация кабинета идёт через Supabase. Резервная копия также сохраняется на этом устройстве.";
+  dbLast = JSON.stringify(collectData());
+  dbReady = true;
+  return dbLast;
+}
+
 function loadData() {
   var raw = null;
   try { raw = localStorage.getItem(DB_KEY); } catch (e) { raw = null; }
@@ -7539,6 +7591,7 @@ function saveData() {
   if (!dbReady) { return; }
   var s;
   try { s = JSON.stringify(collectData()); } catch (e) { return; }
+  if (fitCoachCloud.enabled) void fitCoachCloud.write(s);
   if (s === dbLast) { return; }
   try {
     var old = localStorage.getItem(DB_KEY);
@@ -7649,6 +7702,13 @@ function onBackupFile() {
 
 function restoreFromText() { askRestore(document.getElementById('bk-text').value); }
 
+function restoreDeviceCopy() {
+  var raw = '';
+  try { raw = localStorage.getItem(DB_KEY); } catch (e) { }
+  if (raw) askRestore(raw);
+  else document.getElementById('db-copy-msg').textContent = 'На этом устройстве ещё нет копии этого кабинета.';
+}
+
 function restoreAuto() {
   var raw = null;
   try { raw = localStorage.getItem(DB_BAK); } catch (e) { raw = null; }
@@ -7702,14 +7762,22 @@ function doRestore() {
 
 function wipeAsk() {
   var b = document.getElementById('db-wipe');
-  b.innerHTML = '<div class="db-msg" style="color:var(--danger);">Все клиенты, тренировки, платежи и записи будут удалены с этого устройства без возможности вернуть. Сначала сделайте копию.</div>' +
+  b.innerHTML = '<div class="db-msg" style="color:var(--danger);">' + (fitCoachCloud.enabled ? 'Данные кабинета тренера будут удалены из облака и с этого устройства. Сначала скачайте копию.' : 'Все клиенты, тренировки, платежи и записи будут удалены с этого устройства без возможности вернуть. Сначала сделайте копию.') + '</div>' +
     '<div class="db-btns"><button class="small-btn bad" onclick="wipeDo()">Да, удалить всё</button><button class="small-btn" onclick="wipeCancel()">Отмена</button></div>';
   b.style.display = 'block';
 }
 
 function wipeCancel() { document.getElementById('db-wipe').style.display = 'none'; }
 
-function wipeDo() {
+async function wipeDo() {
+  if (fitCoachCloud.enabled) {
+    dbReady = false;
+    if (!await fitCoachCloud.write(blankCloudWorkspace)) {
+      dbReady = true;
+      document.getElementById('db-wipe').firstElementChild.textContent = 'Удаление не подтверждено. Проверьте статус облака перед повтором.';
+      return;
+    }
+  }
   dbReady = false;
   try {
     localStorage.removeItem(DB_KEY);
@@ -8175,12 +8243,18 @@ function subscriptionNoteHtml(c, total, done) {
 initTheme();
 seedExercises();
 seedFoods();
-loadData();
-if (pinIsSet()) { lockNow(); }
+if (fitCoachCloud.enabled) {
+  blankCloudWorkspace = JSON.stringify(collectData());
+  window.Telegram?.WebApp?.ready();
+} else {
+  loadData();
+  if (pinIsSet()) { lockNow(); }
+}
 renderClientSelect();
 renderCalendar();
 renderDay();
 detectAnketaLink();
+void fitCoachWebAuth.finishLogin();
 
 /* ---------- Анатомия: 3D-модель ---------- */
 
@@ -9111,13 +9185,6 @@ function tourPlace() {
   spot.style.width = (r.width + pad * 2) + 'px'; spot.style.height = h + 'px';
   if (top + h + 14 + ch < vh - 8) { card.style.top = (top + h + 14) + 'px'; }
   else { card.style.top = Math.max(8, top - 14 - ch) + 'px'; }
-}
-</script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-  });
 }
 </script>
 </body>
