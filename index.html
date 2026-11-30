@@ -121,6 +121,17 @@ select.input { color-scheme: light; background: var(--field); color: var(--ink);
 #tour-card .tour-text { font-size: 14.5px; line-height: 1.45; color: #3b4a40; margin-bottom: 12px; }
 #tour-card .tour-bar { display: flex; align-items: center; gap: 8px; }
 #tour-card .tour-cnt { flex: 1; font-size: 13px; color: #6b7a70; }
+/* Свайп и группы в графике */
+.sw { position: relative; margin-bottom: 10px; border-radius: 20px; overflow: hidden; }
+.sw .sw-front { margin-bottom: 0; position: relative; z-index: 1; transition: transform 0.2s ease; touch-action: pan-y; }
+.sw-acts { position: absolute; right: 0; top: 0; bottom: 0; display: flex; }
+.sw-acts button { display: flex; align-items: center; justify-content: center; }
+.sw-acts button { flex: 1; border: 0; font-size: 14px; font-weight: 700; color: #fff; }
+.sw-edit { background: #3B82F6; }
+.sw-del { background: #E5484D; }
+.gs-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.gs-name { flex: 1 1 100%; font-weight: 700; font-size: 16px; }
+.gs-btns { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; width: 100%; }
 /* Bottom nav */
 #bottom-nav { display: none; position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 8px 8px 14px 8px; z-index: 10; }
 .nav-inner { max-width: 480px; margin: 0 auto; display: flex; }
@@ -459,6 +470,35 @@ html.dark .err-num { color: #2A1512; }
 .db-msg { font-size: 13px; margin-top: 8px; color: var(--ink2); line-height: 1.4; }
 .db-text { width: 100%; min-height: 90px; border-radius: 14px; border: 1px solid var(--line); background: var(--field); color: var(--ink); font-size: 13px; padding: 10px; outline: none; margin-top: 8px; }
 .db-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Компактный вид */
+.wrap { padding: 12px 12px 96px 12px; }
+h1 { font-size: 24px; margin: 0 0 10px 0; }
+.card { padding: 13px 14px; border-radius: 18px; margin-bottom: 10px; }
+.row { padding: 9px 12px; margin-bottom: 8px; border-radius: 16px; }
+.sw { margin-bottom: 8px; }
+.input { height: 46px; font-size: 16px; border-radius: 13px; padding: 0 13px; }
+.add-btn { height: 48px; margin-top: 12px; font-size: 16px; border-radius: 14px; }
+.big-btn { height: 52px; font-size: 17px; margin-bottom: 10px; border-radius: 15px; }
+.label { margin: 12px 0 6px 2px; }
+.sec-title { margin: 14px 0 8px 0; font-size: 17px; }
+.kv { padding: 7px 0; font-size: 15px; }
+.avatar { width: 40px; height: 40px; min-width: 40px; line-height: 40px; font-size: 16px; margin-right: 10px; border-radius: 13px; }
+.seg button { min-height: 44px; }
+.small-btn { min-height: 34px; }
+.cal-head { margin-bottom: 6px; }
+.cal-title { font-size: 17px; }
+.nav-btn { width: 38px; height: 38px; border-radius: 19px; }
+.day { height: 38px; max-width: 38px; font-size: 15px; border-radius: 19px; }
+.cal-grid { gap: 2px; }
+.quote-card { padding: 10px 14px; margin-bottom: 10px; border-radius: 16px; }
+.quote-label { display: none; }
+.quote-text { font-size: 14px; line-height: 1.3; }
+.quote-author { font-size: 12px; margin-top: 4px; }
+.quote-next { margin-top: 6px; padding: 3px 10px; font-size: 12px; }
+.rest-sel { height: 40px; font-size: 15px; margin: 0; }
+#popup { position: fixed; left: 10px; right: 10px; top: 10px; z-index: 9999; display: none; max-width: 460px; margin: 0 auto; background: #14391C; color: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); align-items: center; gap: 10px; }
+#popup button { background: #BDEE77; color: #14391C; border-radius: 12px; padding: 8px 14px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -692,6 +732,7 @@ html.dark .err-num { color: #2A1512; }
         <button id="vm-week" onclick="setView('week')">Неделя</button>
       </div>
     </div>
+    <div id="popup"><div id="popup-text" style="flex:1;font-size:15px;font-weight:600;"></div><button onclick="popupClose()">ОК</button></div>
     <div class="quote-card" id="quote-card"></div>
     <div class="card" id="rem-card" style="display:none;"></div>
     <div class="card" id="cal-card">
@@ -737,7 +778,7 @@ html.dark .err-num { color: #2A1512; }
     </div>
 
     <div class="card">
-      <div class="label">Клиент</div>
+      <div class="label">Клиент или группа</div>
       <select class="input" id="sel-client" ></select>
       <div id="sched-hint" style="display:none;margin-top:10px;">
         <div class="muted">Список клиентов пуст. Сначала добавьте клиента во вкладке «Клиенты».</div>
@@ -745,7 +786,7 @@ html.dark .err-num { color: #2A1512; }
       </div>
       <div class="label">Время</div>
       <input class="input" type="time" id="inp-time" value="10:00">
-      <button class="add-btn" onclick="addTraining()">+ Добавить клиента в этот день</button>
+      <button class="add-btn" onclick="addTraining()">+ Добавить в этот день</button>
       <div class="error" id="form-error"></div>
     </div>
 
@@ -788,22 +829,47 @@ html.dark .err-num { color: #2A1512; }
   <div id="tab-clients" class="wrap" style="display:none;">
     <h1>Клиенты</h1>
     <div class="subtitle"><span id="clients-count-label">Всего</span>: <span id="clients-count">0</span></div>
+    <div class="seg" id="cl-mode" style="margin-bottom:12px;">
+      <button id="clm-0" class="on" onclick="clMode(0)">Клиенты</button>
+      <button id="clm-1" onclick="clMode(1)">Группы</button>
+    </div>
+    <div id="clients-block">
     <div style="display:grid;grid-template-columns:1.7fr 1fr;gap:10px;margin-bottom:14px;">
       <button class="add-btn" style="margin:0;" onclick="openForm(null)">Добавить клиента</button>
       <button class="big-btn big-dark" style="margin:0;" onclick="openShare()">Анкеты</button>
     </div>
     <div class="seg" style="margin-bottom:12px;">
-      <button id="cl-seg-0" class="on" onclick="setClientsTab(0)">Общие клиенты</button>
+      <button id="cl-seg-0" class="on" onclick="setClientsTab(0)">Все</button>
       <button id="cl-seg-1" onclick="setClientsTab(1)">Действующие</button>
+      <button id="cl-seg-2" onclick="setClientsTab(2)">Закончились</button>
     </div>
     <input class="input" type="text" id="search" placeholder="Поиск по имени" oninput="renderClients()" style="margin-bottom:14px;">
+    <div class="row-sub" style="margin:-4px 0 10px;">Проведите по клиенту влево: изменить или удалить.</div>
     <div id="clients-list"></div>
+    </div>
+    <div id="groups-block" style="display:none;">
+      <div class="card">
+        <div class="sec-title" style="margin-top:0;">Новая группа</div>
+        <input class="input" type="text" id="g-new-name" list="g-sport-list" placeholder="Название, например: Бокс">
+        <datalist id="g-sport-list"><option value="Бокс"></option><option value="Кикбоксинг"></option><option value="ММА"></option><option value="Борьба"></option><option value="Кроссфит"></option><option value="Функциональный тренинг"></option></datalist>
+        <button class="add-btn" onclick="groupCreate()">Создать группу</button>
+        <div class="error" id="g-new-err"></div>
+      </div>
+      <div id="groups-list"></div>
+    </div>
+  </div>
+
+  <!-- Группа -->
+  <div id="view-group" class="wrap" style="display:none;">
+    <button class="back" onclick="groupBack()">← Назад</button>
+    <div id="group-body"></div>
   </div>
 
   <!-- Форма клиента -->
   <div id="view-form" class="wrap" style="display:none;">
     <button class="back" onclick="cancelForm()">← Назад</button>
     <h1 id="form-title">Новый клиент</h1>
+    <div class="row-sub" id="form-group-note" style="display:none;margin-bottom:10px;"></div>
 
     <div class="card" id="form-anketa-card">
       <div class="sec-title" style="margin-top:0;">Анкета клиента</div>
@@ -1127,6 +1193,14 @@ html.dark .err-num { color: #2A1512; }
       <div class="stat"><div class="stat-n" id="pay-received">0</div><div class="stat-l">Получено</div></div>
       <div class="stat"><div class="stat-n" id="pay-wait" style="color:var(--warn);">0</div><div class="stat-l">Ожидает оплаты</div></div>
     </div>
+    <input class="input" type="text" id="pay-q" placeholder="Поиск: имя, зал, группа, тариф" oninput="renderPayments()">
+    <div class="seg" style="margin:8px 0;">
+      <button id="pf-0" class="on" onclick="setPayType(0)">Все</button>
+      <button id="pf-1" onclick="setPayType(1)">Персональные</button>
+      <button id="pf-2" onclick="setPayType(2)">Группы</button>
+      <button id="pf-3" onclick="setPayType(3)">Разовые</button>
+    </div>
+    <div class="grid2" style="margin-bottom:10px;"><select class="input rest-sel" id="pay-gym" onchange="renderPayments()"></select><select class="input rest-sel" id="pay-grp" onchange="renderPayments()"></select></div>
     <div class="seg" style="margin-bottom:12px;">
       <button id="pt-0" class="on" onclick="setPayTab(0)">Клиенты</button>
       <button id="pt-1" onclick="setPayTab(1)">Дни</button>
@@ -1269,6 +1343,7 @@ var viewMode = 'month';
 var viewNames = { month: 'Календарь', day: '1 день', week: 'Неделя' };
 var dayShort = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
 var openTrainingId = null;
+var fgroups = [];
 var groups = ['Грудь', 'Спина', 'Ноги', 'Ягодичные', 'Икры', 'Внутренняя поверхность бедра', 'Внешняя поверхность бедра', 'Плечи', 'Задние дельты', 'Трапеции', 'Шея', 'Бицепс', 'Трицепс', 'Предплечья', 'Пресс', 'Косые мышцы', 'Кардио', 'Другое'];
 var dayNames = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
 var exercises = [];
@@ -1498,7 +1573,7 @@ function newClient(name, type) {
 }
 
 function showView(id, tabName) {
-  var views = ['tab-schedule', 'tab-clients', 'tab-anatomy', 'tab-profile', 'view-form', 'view-detail', 'view-payments', 'view-trainer', 'view-trstat', 'view-library', 'view-share', 'view-foods', 'view-cabinet'];
+  var views = ['tab-schedule', 'tab-clients', 'tab-anatomy', 'tab-profile', 'view-form', 'view-group', 'view-detail', 'view-payments', 'view-trainer', 'view-trstat', 'view-library', 'view-share', 'view-foods', 'view-cabinet'];
   for (var i = 0; i < views.length; i++) {
     document.getElementById(views[i]).style.display = (views[i] === id) ? 'block' : 'none';
   }
@@ -1656,8 +1731,12 @@ function renderClientSelect() {
     if (x > y) { return 1; }
     return 0;
   });
-  var html = '<option value="">Выберите клиента</option>';
+  var html = '<option value="">Выберите клиента или группу</option>';
   var found = false;
+  for (var gi = 0; gi < fgroups.length; gi++) {
+    html += '<option value="g' + fgroups[gi].id + '">Группа: ' + esc(fgroups[gi].name) + '</option>';
+    if ('g' + fgroups[gi].id === prev) { found = true; }
+  }
   for (var i = 0; i < sorted.length; i++) {
     html += '<option value="' + sorted[i].id + '">' + esc(sorted[i].name) + '</option>';
     if (String(sorted[i].id) === prev) { found = true; }
@@ -1675,9 +1754,10 @@ function addTraining() {
     err.innerHTML = 'Сначала добавьте клиента во вкладке «Клиенты»';
     return;
   }
+  if (chosen.charAt(0) === 'g') { addGroupTraining(parseInt(chosen.slice(1), 10), time); return; }
   var client = (chosen === '') ? null : findClientById(parseInt(chosen, 10));
   if (!client) {
-    err.innerHTML = 'Выберите клиента из списка';
+    err.innerHTML = 'Выберите клиента или группу из списка';
     return;
   }
   if (time === '') {
@@ -1788,6 +1868,10 @@ function clientRemaining(c) {
   return left > 0 ? left : 0;
 }
 
+function isEndedClient(c) {
+  return purchasedSessions(c.id) > 0 && clientRemaining(c) === 0;
+}
+
 function isActiveClient(c) {
   return clientRemaining(c) > 0;
 }
@@ -1796,6 +1880,7 @@ function setClientsTab(i) {
   clientsTab = i;
   document.getElementById('cl-seg-0').className = (i === 0) ? 'on' : '';
   document.getElementById('cl-seg-1').className = (i === 1) ? 'on' : '';
+  document.getElementById('cl-seg-2').className = (i === 2) ? 'on' : '';
   renderClients();
 }
 
@@ -1813,8 +1898,13 @@ function fillPrice(selId, priceId) {
 
 function openForm(id) {
   editingId = id;
+  formGroup = id ? 0 : pendingGroupForm;
+  pendingGroupForm = 0;
   var c = id ? findClientById(id) : blankClient();
-  document.getElementById('form-title').innerHTML = id ? 'Редактировать клиента' : 'Новый клиент';
+  document.getElementById('form-title').innerHTML = id ? 'Редактировать клиента' : (formGroup ? 'Новый участник' : 'Новый клиент');
+  var gnote = document.getElementById('form-group-note');
+  gnote.style.display = formGroup ? 'block' : 'none';
+  gnote.innerHTML = (formGroup && groupById(formGroup)) ? ('Группа: ' + esc(groupById(formGroup).name)) : '';
   document.getElementById('form-plan-card').style.display = id ? 'none' : 'block';
   document.getElementById('form-anketa-card').style.display = id ? 'none' : 'block';
   document.getElementById('f-name').value = c.name;
@@ -1845,7 +1935,7 @@ function openForm(id) {
 }
 
 function cancelForm() {
-  if (editingId) { openDetail(editingId); } else { showTab('clients'); }
+  if (editingId) { openDetail(editingId); } else if (formGroup) { openGroup(formGroup); } else { showTab('clients'); }
 }
 
 function saveForm() {
@@ -1880,7 +1970,14 @@ function saveForm() {
       c.schedule = { days: sched.fs.days.slice(), time: sched.fs.time, from: sched.fs.from || todayKey(), usePlan: sched.fs.usePlan };
       syncClientSchedule(c);
     }
-    showTab('clients');
+    if (formGroup && groupById(formGroup)) {
+      c.groupId = formGroup;
+      var gg = groupById(formGroup);
+      if (!c.schedule && gg.schedule && schedHasDays(gg.schedule)) { applySchedule(c, { days: gg.schedule.days.slice(), time: gg.schedule.time, from: gg.schedule.from || todayKey(), usePlan: false, groupId: gg.id }); }
+      openGroup(formGroup);
+    } else {
+      showTab('clients');
+    }
   } else {
     openDetail(c.id);
   }
@@ -2133,9 +2230,9 @@ function renderClients() {
   var list = [];
   var pool = [];
   for (var p = 0; p < clients.length; p++) {
-    if (clientsTab === 0 || isActiveClient(clients[p])) { pool.push(clients[p]); }
+    if (clientsTab === 0 || (clientsTab === 1 && isActiveClient(clients[p])) || (clientsTab === 2 && isEndedClient(clients[p]))) { pool.push(clients[p]); }
   }
-  document.getElementById('clients-count-label').innerHTML = (clientsTab === 0) ? 'Всего' : 'Действующих';
+  document.getElementById('clients-count-label').innerHTML = (clientsTab === 0) ? 'Всего' : (clientsTab === 1 ? 'Действующих' : 'Закончились');
   document.getElementById('clients-count').innerHTML = pool.length;
   for (var i = 0; i < pool.length; i++) {
     if (q === '' || pool[i].name.toLowerCase().indexOf(q) !== -1) { list.push(pool[i]); }
@@ -2149,18 +2246,16 @@ function renderClients() {
   });
   var html = '';
   if (list.length === 0) {
-    html = '<div class="empty">' + (clientsTab === 1 ? 'Действующих клиентов нет: у клиента должны быть неиспользованные тренировки в абонементе' : 'Клиентов пока нет') + '</div>';
+    html = '<div class="empty">' + (clientsTab === 1 ? 'Действующих клиентов нет: у клиента должны быть неиспользованные тренировки.' : (clientsTab === 2 ? 'Закончившихся абонементов нет.' : 'Клиентов пока нет.')) + '</div>';
   }
   for (var j = 0; j < list.length; j++) {
     var c = list[j];
-    html += '<div class="row">' +
-      avatarHtml(c, 'avatar', '') +
+    html += swRow(avatarHtml(c, 'avatar', '') +
       '<button class="row-btn" onclick="openDetail(' + c.id + ')"><div class="row-name">' + esc(c.name) + '</div>' +
-      '<div class="row-sub">' + esc(c.type) + ' · ' + esc(venueText(c)) + '</div>' +
-      (clientsTab === 1 ? '<div class="row-sub">Осталось: ' + clientRemaining(c) + '</div>' : '') +
-      '<div class="row-sub">Ближайшая: ' + nextTrainingText(c.id) + '</div></button>' +
-      '<button class="del-text" onclick="deleteClient(' + c.id + ')">Удалить</button>' +
-      '</div>';
+      '<div class="row-sub">' + esc(c.type) + ' · ' + esc(venueText(c)) + (c.groupId && groupById(c.groupId) ? ' · группа: ' + esc(groupById(c.groupId).name) : '') + '</div>' +
+      (clientsTab !== 0 ? '<div class="row-sub">Осталось: ' + clientRemaining(c) + '</div>' : '') +
+      '<div class="row-sub">Ближайшая: ' + nextTrainingText(c.id) + '</div></button>',
+      [['Изменить', 'openForm(' + c.id + ')', 'sw-edit'], ['Удалить', 'deleteClient(' + c.id + ')', 'sw-del']]);
   }
   document.getElementById('clients-list').innerHTML = html;
 }
@@ -2312,8 +2407,47 @@ function payTotalsHtml(list) {
   return h;
 }
 
+var payType = 0;
+
+function setPayType(i) {
+  payType = i;
+  for (var k = 0; k < 4; k++) { document.getElementById('pf-' + k).className = (k === i) ? 'on' : ''; }
+  renderPayments();
+}
+
+function payFillSelects() {
+  var gs = document.getElementById('pay-gym'), gr = document.getElementById('pay-grp');
+  var pg = gs.value, pgr = gr.value, seen = {}, h = '<option value="">Все залы</option>', i;
+  for (i = 0; i < clients.length; i++) {
+    var v = clients[i].venue === 'online' ? 'Онлайн' : (clients[i].gym || '');
+    if (v !== '' && !seen[v]) { seen[v] = true; h += '<option value="' + esc(v) + '">' + esc(v) + '</option>'; }
+  }
+  gs.innerHTML = h; gs.value = pg;
+  var h2 = '<option value="">Все группы</option>';
+  for (i = 0; i < fgroups.length; i++) { h2 += '<option value="' + fgroups[i].id + '">' + esc(fgroups[i].name) + '</option>'; }
+  gr.innerHTML = h2; gr.value = pgr;
+}
+
+function payPass(p) {
+  var c = findClientById(p.clientId);
+  var q = (document.getElementById('pay-q').value || '').toLowerCase();
+  var gym = document.getElementById('pay-gym').value, gid = document.getElementById('pay-grp').value;
+  if (payType === 1 && c && c.groupId) { return false; }
+  if (payType === 2 && !(c && c.groupId)) { return false; }
+  if (payType === 3 && p.sessions !== 1) { return false; }
+  if (gym !== '' && (!c || (c.venue === 'online' ? 'Онлайн' : (c.gym || '')) !== gym)) { return false; }
+  if (gid !== '' && (!c || String(c.groupId || '') !== gid)) { return false; }
+  if (q !== '') {
+    var g = (c && c.groupId) ? groupById(c.groupId) : null;
+    var hay = (clientNameById(p.clientId) + ' ' + (c ? (c.gym || '') : '') + ' ' + (g ? g.name : '') + ' ' + (p.plan || '')).toLowerCase();
+    if (hay.indexOf(q) < 0) { return false; }
+  }
+  return true;
+}
+
 function purchasesSorted() {
-  var list = purchases.slice();
+  var list = [];
+  for (var pi = 0; pi < purchases.length; pi++) { if (payPass(purchases[pi])) { list.push(purchases[pi]); } }
   list.sort(function (a, b) { return (a.date < b.date) ? 1 : ((a.date > b.date) ? -1 : (b.id - a.id)); });
   return list;
 }
@@ -2341,8 +2475,10 @@ function renderPaymentsByDays(list, titleFn) {
 }
 
 function renderPayments() {
-  document.getElementById('pay-received').innerHTML = money(sumPurchases(true, null));
-  document.getElementById('pay-wait').innerHTML = money(sumPurchases(false, null));
+  payFillSelects();
+  var gsum = groupSums(purchasesSorted());
+  document.getElementById('pay-received').innerHTML = money(gsum[0]);
+  document.getElementById('pay-wait').innerHTML = money(gsum[1]);
   document.getElementById('pay-filter').style.display = (payTab === 1) ? 'block' : 'none';
   if (payTab === 1) { renderPayDays(); return; }
   if (payTab === 2) { renderPayMonths(); return; }
@@ -2409,12 +2545,12 @@ function renderPayClients() {
     var c = sorted[i];
     var mine = [];
     for (var j = 0; j < purchases.length; j++) {
-      if (purchases[j].clientId === c.id) { mine.push(purchases[j]); }
+      if (purchases[j].clientId === c.id && payPass(purchases[j])) { mine.push(purchases[j]); }
     }
     if (mine.length === 0) { continue; }
-    var waitSum = sumPurchases(false, c.id);
+    var waitSum = groupSums(mine)[1];
     html += '<div class="card"><div class="row-name">' + esc(c.name) + '</div>' +
-      '<div class="row-sub">Оплатил: <span class="badge-ok">' + money(sumPurchases(true, c.id)) + '</span></div>';
+      '<div class="row-sub">Оплатил: <span class="badge-ok">' + money(groupSums(mine)[0]) + '</span></div>';
     if (waitSum > 0) {
       html += '<div class="row-sub">Ожидает оплаты: <span class="badge-wait">' + money(waitSum) + '</span></div>';
     }
@@ -3360,6 +3496,26 @@ function itemText(it) {
   return parts.join(', ');
 }
 
+var REST_OPTS = [0, 30, 45, 60, 90, 120, 180];
+
+function restSelect(cur, call) {
+  var h = '<select class="input rest-sel" onchange="' + call + '">';
+  for (var i = 0; i < REST_OPTS.length; i++) {
+    var v = REST_OPTS[i];
+    h += '<option value="' + v + '"' + (String(cur || 0) === String(v) ? ' selected' : '') + '>' + (v === 0 ? 'Не указан' : v + ' сек') + '</option>';
+  }
+  return h + '</select>';
+}
+
+function restLine(r) {
+  return (r && String(r) !== '0') ? ' · отдых ' + r + ' сек' : '';
+}
+
+function setRest(id, v) {
+  var w = findWorkout(id);
+  if (w) { w.rest = parseInt(v, 10) || 0; }
+}
+
 function attachProgram(tid, clientId, date, usePlan, extras) {
   var c = findClientById(clientId);
   var list = [];
@@ -3370,7 +3526,7 @@ function attachProgram(tid, clientId, date, usePlan, extras) {
   }
   for (i = 0; i < extras.length; i++) { list.push(extras[i]); }
   for (i = 0; i < list.length; i++) {
-    workouts.push({ id: nextWorkoutId, clientId: clientId, trainingId: tid, name: list[i].name, sets: [], planText: planTextOf(list[i]), planSets: list[i].planSets ? list[i].planSets.slice() : [] });
+    workouts.push({ id: nextWorkoutId, clientId: clientId, trainingId: tid, name: list[i].name, sets: [], planText: planTextOf(list[i]), planSets: list[i].planSets ? list[i].planSets.slice() : [], rest: list[i].rest || 0 });
     nextWorkoutId = nextWorkoutId + 1;
   }
   return list.length;
@@ -3442,13 +3598,23 @@ function setUnpack(a) {
 
 function setLine(st) {
   if (st.cardio) { return esc(cardioText(st)); }
-  return (st.weight !== '' && st.weight !== undefined) ? esc(st.weight) + ' кг × ' + esc(st.reps) : esc(st.reps) + ' повт.';
+  var hasW = (st.weight !== '' && st.weight !== undefined && String(st.weight) !== '0');
+  var hasR = (st.reps !== '' && st.reps !== undefined && String(st.reps) !== '0');
+  if (hasW && hasR) { return esc(st.weight) + ' кг × ' + esc(st.reps); }
+  if (hasW) { return esc(st.weight) + ' кг'; }
+  if (hasR) { return esc(st.reps) + ' повт.'; }
+  return '';
+}
+
+function setFull(st) {
+  var a = setLine(st), b = st.extra ? esc(st.extra) : '';
+  return a && b ? a + ' — ' + b : (a || b || 'без параметров');
 }
 
 function planSetsText(sets) {
   var parts = [];
   for (var i = 0; i < sets.length; i++) {
-    parts.push((i + 1) + ') ' + (sets[i].cardio ? cardioText(sets[i]) : (sets[i].weight !== '') ? sets[i].weight + ' кг × ' + sets[i].reps : sets[i].reps + ' повт.') + (sets[i].extra ? ' — ' + sets[i].extra : ''));
+    parts.push((i + 1) + ') ' + setFull(sets[i]).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
   }
   return parts.join('; ');
 }
@@ -3480,9 +3646,10 @@ function recordPlan(id) {
 function exerciseHtml(w, pre, planMode) {
   pre = pre || '';
   if (planMode) { return planExerciseHtml(w, pre); }
+  if (w.fin) { return finCollapsedHtml(w, w.sets.length); }
   var html = '<div class="card"><div style="display:flex;align-items:center;">' + lead(exThumb(w.name, 52)) +
     '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(w.name) + '</div>' +
-    '<div class="row-sub">Подходов: ' + w.sets.length + '</div>' + planBlockHtml(w) + '</div>' +
+    '<div class="row-sub">Подходов: ' + w.sets.length + restLine(w.rest) + '</div>' + planBlockHtml(w) + '</div>' +
     '<button class="del-x" onclick="deleteWorkout(' + w.id + ')">✕</button></div>';
   if (w.planSets && w.planSets.length > 0 && w.sets.length === 0) {
     html += '<button class="small-btn" style="margin-top:8px;width:100%;min-height:42px;" onclick="recordPlan(' + w.id + ')">✓ Записать подходы по плану</button>';
@@ -3495,13 +3662,14 @@ function exerciseHtml(w, pre, planMode) {
     html += '<div style="border-bottom:1px solid var(--line2);padding:0 0 8px 0;font-size:14px;" class="muted">' +
       (st.extra ? 'Комментарий: ' + esc(st.extra) : '') + '</div>';
   }
-  html += '<div class="label">Подход ' + (w.sets.length + 1) + '</div>' + (isCardioName(w.name) ? cardioInputsHtml(pre + 'c-' + w.id) : '<div class="grid2">' +
+  html += '<div class="label">Отдых между подходами</div>' + restSelect(w.rest, 'setRest(' + w.id + ',this.value)') + '<div class="label">Подход ' + (w.sets.length + 1) + '</div>' + (isCardioName(w.name) ? cardioInputsHtml(pre + 'c-' + w.id) : '<div class="grid2">' +
     '<input class="input" type="number" inputmode="decimal" id="' + pre + 'sw-' + w.id + '" placeholder="Вес, кг">' +
     '<input class="input" type="number" inputmode="numeric" id="' + pre + 'sr-' + w.id + '" placeholder="Повторы"></div>') +
     commentHtml(isCardioName(w.name), pre + 'sx-' + w.id) +
     '<button class="add-btn" style="height:48px;margin-top:10px;font-size:16px;" onclick="addSet(' + w.id + ',\'' + pre + '\')">+ Добавить подход</button>' +
     (w.sets.length > 0 ? '<button class="small-btn" style="margin-top:8px;width:100%;min-height:42px;" onclick="repeatSet(' + w.id + ')">Повторить прошлый подход</button>' : '') +
-    '<div class="error" id="' + pre + 'se-' + w.id + '"></div></div>';
+    '<div class="error" id="' + pre + 'se-' + w.id + '"></div>' +
+    (w.sets.length > 0 ? '<button class="big-btn big-green" style="margin:10px 0 0 0;" onclick="finishWorkout(' + w.id + ')">Завершить упражнение</button>' : '') + '</div>';
   return html;
 }
 
@@ -4615,9 +4783,10 @@ function copyPrevProgram(tid) {
 
 function planExerciseHtml(w, pre) {
   var ps = w.planSets || [];
+  if (w.fin) { return finCollapsedHtml(w, ps.length); }
   var html = '<div class="card"><div style="display:flex;align-items:center;">' + lead(exThumb(w.name, 52)) +
     '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(w.name) + '</div>' +
-    '<div class="row-sub">Подходов в плане: ' + ps.length + '</div>' +
+    '<div class="row-sub">Подходов в плане: ' + ps.length + restLine(w.rest) + '</div>' +
     ((ps.length === 0 && w.planText) ? '<div class="row-sub">План: ' + esc(w.planText) + '</div>' : '') + '</div>' +
     '<button class="del-x" onclick="deleteWorkout(' + w.id + ')">✕</button></div>';
   for (var k = 0; k < ps.length; k++) {
@@ -4627,13 +4796,14 @@ function planExerciseHtml(w, pre) {
       '<div style="border-bottom:1px solid var(--line2);padding:0 0 8px 0;font-size:14px;" class="muted">' +
       (ps[k].extra ? 'Комментарий: ' + esc(ps[k].extra) : '') + '</div>';
   }
-  html += '<div class="label">Подход ' + (ps.length + 1) + '</div>' + (isCardioName(w.name) ? cardioInputsHtml(pre + 'c-' + w.id) : '<div class="grid2">' +
+  html += '<div class="label">Отдых между подходами</div>' + restSelect(w.rest, 'setRest(' + w.id + ',this.value)') + '<div class="label">Подход ' + (ps.length + 1) + '</div>' + (isCardioName(w.name) ? cardioInputsHtml(pre + 'c-' + w.id) : '<div class="grid2">' +
     '<input class="input" type="number" inputmode="decimal" id="' + pre + 'sw-' + w.id + '" placeholder="Вес, кг">' +
     '<input class="input" type="number" inputmode="numeric" id="' + pre + 'sr-' + w.id + '" placeholder="Повторы"></div>') +
     commentHtml(isCardioName(w.name), pre + 'sx-' + w.id) +
     '<button class="add-btn" style="height:48px;margin-top:10px;font-size:16px;" onclick="addPlanSet(' + w.id + ',\'' + pre + '\')">+ Добавить подход</button>' +
     (ps.length > 0 ? '<button class="small-btn" style="margin-top:8px;width:100%;min-height:42px;" onclick="repeatPlanSet(' + w.id + ')">Повторить прошлый подход</button>' : '') +
-    '<div class="error" id="' + pre + 'se-' + w.id + '"></div></div>';
+    '<div class="error" id="' + pre + 'se-' + w.id + '"></div>' +
+    (ps.length > 0 ? '<button class="big-btn big-green" style="margin:10px 0 0 0;" onclick="finishWorkout(' + w.id + ')">Завершить упражнение</button>' : '') + '</div>';
   return html;
 }
 
@@ -6541,7 +6711,7 @@ function clearLibNewPhoto() {
 
 /* ---------- Постоянный график клиента ---------- */
 
-var sched = { fs: null, ds: null };
+var sched = { fs: null, ds: null, gr: null };
 var detSchedEdit = false;
 
 function planName(n) {
@@ -6616,7 +6786,7 @@ function syncClientSchedule(c) {
   var slots = nextSlots(st, start, remaining);
   for (var j = 0; j < slots.length; j++) {
     var tid = nextTrainingId;
-    trainings.push({ id: tid, clientId: c.id, date: slots[j], time: st.time, status: 'planned', seriesId: 'c' + c.id });
+    trainings.push({ id: tid, clientId: c.id, date: slots[j], time: st.time, status: 'planned', seriesId: 'c' + c.id, groupId: st.groupId || 0 });
     nextTrainingId = nextTrainingId + 1;
     if (st.usePlan) { attachProgram(tid, c.id, slots[j], true, []); }
   }
@@ -6640,6 +6810,7 @@ function applySchedule(c, st) {
   for (var k = 0; k < fut.length && k < slots.length; k++) {
     fut[k].date = slots[k];
     fut[k].time = st.time;
+    fut[k].groupId = st.groupId || 0;
   }
   return syncClientSchedule(c);
 }
@@ -6667,7 +6838,7 @@ function renderFormSched() {
 }
 
 function refreshSched(p) {
-  if (p === 'fs') { renderFormSched(); } else { renderDetail(); }
+  if (p === 'fs') { renderFormSched(); } else if (p === 'gr') { renderGroup(); } else { renderDetail(); }
 }
 
 function toggleSchedDay(p, i) {
@@ -6873,13 +7044,12 @@ function trainingCardHtml(tr) {
   var st = tr.status;
   var cls = (st === 'done') ? 'badge-ok' : ((st === 'planned') ? 'badge-plan' : ((st === 'moved') ? 'badge-wait' : 'badge-bad'));
   var isOpen = (openTrainingId === tr.id);
-  var html = '<div class="card st-' + st + '"><div style="display:flex;align-items:center;">' +
+  var html = '<div style="display:flex;align-items:center;">' +
     '<button class="row-btn" style="display:flex;align-items:center;min-height:48px;" onclick="toggleTraining(' + tr.id + ')">' +
     '<div class="time-badge">' + esc(tr.time) + '</div>' +
     '<div class="row-info"><div class="row-name">' + esc(nm) + '</div>' +
     '<div class="row-sub"><span class="' + cls + '">' + statusLabel(st) + ((tr.markedAt && (st === 'moved' || st === 'cancel_client' || st === 'cancel_me')) ? ' ' + formatDate(tr.markedAt).slice(0, 5) : '') + '</span>' + (trainingNumText(tr) ? ' · <b>' + trainingNumText(tr) + '</b>' : '') + '</div></div>' +
-    '<div class="muted" style="font-size:18px;padding:0 10px;">' + (isOpen ? '▴' : '▾') + '</div></button>' +
-    '<button class="del-x" onclick="deleteTraining(' + tr.id + ')">✕</button></div>';
+    '<div class="muted" style="font-size:18px;padding:0 10px;">' + (isOpen ? '▴' : '▾') + '</div></button></div>';
   if (isOpen) {
     html += '<div class="grid2" style="margin-top:10px;">';
     for (var k = 0; k < statusButtons.length; k++) {
@@ -6892,8 +7062,7 @@ function trainingCardHtml(tr) {
     }
     html += rowTabsHtml(tr);
   }
-  html += '</div>';
-  return html;
+  return swCard(html, [['Удалить', 'deleteTraining(' + tr.id + ')', 'sw-del']], 'st-' + st);
 }
 
 function renderDay() {
@@ -6909,7 +7078,7 @@ function renderDay() {
   } else {
     html = '';
   }
-  for (var j = 0; j < list.length; j++) { html += trainingCardHtml(list[j]); }
+  html += dayCardsHtml(list);
   document.getElementById('day-list').innerHTML = html;
 }
 
@@ -6932,7 +7101,7 @@ function renderWeek() {
     var cls = 'wk-day' + (key === tKey ? ' today' : '') + (key === selectedDate ? ' sel' : '');
     html += '<button class="' + cls + '" onclick="pickWeekDay(\'' + key + '\')"><span>' + dayShort[i] + ' ' + pad(dt.getDate()) + '.' + pad(dt.getMonth() + 1) + '</span>' +
       '<span class="muted" style="font-size:14px;font-weight:600;">' + (list.length > 0 ? 'тренировок: ' + list.length : '—') + '</span></button>';
-    for (var j = 0; j < list.length; j++) { html += trainingCardHtml(list[j]); }
+    html += dayCardsHtml(list);
   }
   document.getElementById('week-nav-title').innerHTML = formatDate(firstKey).slice(0, 5) + ' – ' + formatDate(lastKey);
   document.getElementById('week-list').innerHTML = html;
@@ -6942,6 +7111,7 @@ function setStatus(id, code) {
   for (var i = 0; i < trainings.length; i++) {
     if (trainings[i].id === id) {
       trainings[i].status = (trainings[i].status === code) ? 'planned' : code;
+      trainings[i].sick = false;
       trainings[i].markedAt = (trainings[i].status === 'planned') ? '' : todayKey();
     }
   }
@@ -7184,8 +7354,9 @@ function planItemCardHtml(i) {
   var ps = it.planSets;
   var h = '<div class="card" style="background:var(--field);box-shadow:none;margin:10px 0 0 0;"><div style="display:flex;align-items:center;">' + lead(exThumb(it.name, 48)) +
     '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(it.name) + '</div>' +
-    '<div class="row-sub">Подходов: ' + ps.length + '</div></div>' +
-    '<button class="del-x" onclick="deletePlanItem(' + i + ')">✕</button></div>';
+    '<div class="row-sub">Подходов: ' + ps.length + restLine(it.rest) + '</div></div>' +
+    '<button class="del-x" onclick="deletePlanItem(' + i + ')">✕</button></div>' +
+    '<div class="label">Отдых между подходами</div>' + restSelect(it.rest, 'setPlanRest(' + i + ',this.value)');
   for (var k = 0; k < ps.length; k++) {
     h += '<div class="kv" style="align-items:center;border-bottom:none;padding-bottom:2px;"><span class="muted">Подход ' + (k + 1) + '</span>' +
       '<span>' + setLine(ps[k]) + '</span>' +
@@ -7213,6 +7384,12 @@ function addPlanItem() {
   c.plan[planDay].items.push({ name: name, planSets: [] });
   document.getElementById('p-name').value = '';
   renderPlan();
+}
+
+function setPlanRest(i, v) {
+  var c = findClientById(detailId);
+  if (!c) { return; }
+  c.plan[planDay].items[i].rest = parseInt(v, 10) || 0;
 }
 
 function addWeekSet(i) {
@@ -7491,7 +7668,7 @@ function collectData() {
   }
   return { app: 'fitcoach', v: 1, clients: clients, trainings: trainings, nextClientId: nextClientId, nextTrainingId: nextTrainingId,
     workouts: workouts, meals: meals, nextWorkoutId: nextWorkoutId, nextMealId: nextMealId, purchases: purchases,
-    nextPurchaseId: nextPurchaseId, planPrices: planPrices, trash: trash, trainer: trainer, exCustom: exCustom, exPhotos: exPhotos, foodCustom: foodCustom };
+    nextPurchaseId: nextPurchaseId, planPrices: planPrices, groups: fgroups, nextGroupId: nextGroupId, trash: trash, trainer: trainer, exCustom: exCustom, exPhotos: exPhotos, foodCustom: foodCustom };
 }
 
 function asArray(x) { return (x && x.length !== undefined && typeof x !== 'string') ? x : []; }
@@ -7507,6 +7684,9 @@ function applyData(d) {
   trash = asArray(d.trash);
   trashPurge();
   planPrices = (d.planPrices && typeof d.planPrices === 'object') ? d.planPrices : {};
+  fgroups = asArray(d.groups);
+  nextGroupId = 1;
+  for (i = 0; i < fgroups.length; i++) { if (!fgroups[i].program) { fgroups[i].program = []; } if (fgroups[i].id >= nextGroupId) { nextGroupId = fgroups[i].id + 1; } }
   if (d.trainer && typeof d.trainer === 'object') {
     trainer = { name: d.trainer.name || 'Тренер', handle: d.trainer.handle || '', spec: d.trainer.spec || '', about: d.trainer.about || '', photo: d.trainer.photo || '',
       workFrom: d.trainer.workFrom || '08:00', workTo: d.trainer.workTo || '21:00', dur: parseInt(d.trainer.dur, 10) || 60 };
@@ -8095,6 +8275,20 @@ function copyReminder(id) {
   copyToClipboard(reminderText(t), 'rem-msg', 'Напоминание скопировано. Отправьте его клиенту');
 }
 
+function remHid(k) {
+  try { return localStorage.getItem('fitcoach_rem_' + k) === '1'; } catch (e) { return false; }
+}
+
+function remToggle(k) {
+  try { localStorage.setItem('fitcoach_rem_' + k, remHid(k) ? '0' : '1'); } catch (e) { }
+  renderReminders();
+}
+
+function remSec(k, title, body, first) {
+  var hid = remHid(k);
+  return '<button class="row-btn" style="width:100%;display:flex;justify-content:space-between;align-items:center;min-height:36px;" onclick="remToggle(\'' + k + '\')"><span class="sec-title" style="margin:' + (first ? '0' : '10px') + ' 0 4px 0;">' + title + '</span><span class="muted" style="font-size:16px;">' + (hid ? '▾' : '▴') + '</span></button>' + (hid ? '' : body);
+}
+
 function remRow(title, sub, btn) {
   return '<div class="row" style="align-items:center;"><div class="row-info"><div class="row-name">' + title + '</div><div class="row-sub">' + sub + '</div></div>' + btn + '</div>';
 }
@@ -8123,7 +8317,7 @@ function renderReminders() {
     sec += remRow(esc(oc ? oc.name : '?'), formatDate(over[i].date).slice(0, 5) + ' в ' + over[i].time + ', не отмечен результат', '<button class="small-btn warn" onclick="selectDay(\'' + over[i].date + '\')">Открыть</button>');
   }
   if (over.length > 5) { sec += '<div class="row-sub">И ещё: ' + (over.length - 5) + '</div>'; }
-  if (sec !== '') { h += '<div class="sec-title" style="margin-top:0;">Отметьте результат</div>' + sec; }
+  if (sec !== '') { h += remSec('over', 'Отметьте результат', sec, h === ''); }
   var days = [[tk, 'Сегодня'], [tmk, 'Завтра']];
   for (var dI = 0; dI < 2; dI++) {
     var list = trainingsOn(days[dI][0]);
@@ -8137,9 +8331,9 @@ function renderReminders() {
         if (diff > 0) { left = diff >= 60 ? ', через ' + Math.floor(diff / 60) + ' ч ' + (diff % 60) + ' мин' : ', через ' + diff + ' мин'; }
         else { continue; }
       }
-      part += remRow(list[i].time + ' ' + esc(c ? c.name : '?'), days[dI][1] + left, '<button class="small-btn" onclick="copyReminder(' + list[i].id + ')">Напомнить</button>');
+      part += remRow(list[i].time + ' ' + esc(c ? c.name : '?'), days[dI][1] + left, '<button class="small-btn" onclick="copyReminder(' + list[i].id + ')">Сообщение</button>');
     }
-    if (part !== '') { h += '<div class="sec-title"' + (h === '' ? ' style="margin-top:0;"' : '') + '>' + days[dI][1] + '</div>' + part; }
+    if (part !== '') { h += remSec('d' + dI, days[dI][1], part, h === ''); }
   }
   var low = '';
   for (i = 0; i < clients.length; i++) {
@@ -8150,11 +8344,15 @@ function renderReminders() {
       if (rem <= 2) { low += remRow(esc(clients[i].name), rem === 0 ? 'Абонемент закончился' : 'Осталось тренировок: ' + rem, '<button class="small-btn" onclick="openDetail(' + clients[i].id + ')">Клиент</button>'); }
     }
   }
-  if (low !== '') { h += '<div class="sec-title"' + (h === '' ? ' style="margin-top:0;"' : '') + '>Пора продлить абонемент</div>' + low; }
+  if (low !== '') { h += remSec('low', 'Пора продлить абонемент', low, h === ''); }
   var unpaid = sumPurchases(false, null);
-  if (unpaid > 0) { h += '<div class="sec-title"' + (h === '' ? ' style="margin-top:0;"' : '') + '>Не оплачено</div><div class="row-sub">Сумма: ' + money(unpaid) + '. Подробности во вкладке «Профиль», раздел платежей.</div>'; }
-  if (h === '') { box.style.display = 'none'; box.innerHTML = ''; return; }
-  box.innerHTML = '<div class="sec-title" style="margin-top:0;font-size:19px;">Напоминания</div>' + h + '<div class="db-msg" id="rem-msg"></div>';
+  if (unpaid > 0) { h += remSec('unpaid', 'Не оплачено', '<div class="row-sub">Сумма: ' + money(unpaid) + '. Подробности во вкладке «Профиль», раздел платежей.</div>', h === ''); }
+  var nOn = notifOnFlag();
+  if (h === '' && nOn) { box.style.display = 'none'; box.innerHTML = ''; return; }
+  var allHid = remHid('all');
+  box.innerHTML = '<button class="row-btn" style="width:100%;display:flex;justify-content:space-between;align-items:center;" onclick="remToggle(\'all\')"><span class="sec-title" style="margin:0;font-size:19px;">Напоминания</span><span class="muted" style="font-size:18px;">' + (allHid ? '▾' : '▴') + '</span></button>' + (allHid ? '' : '<div style="margin-top:8px;">' + h +
+    (nOn ? '<div class="row-sub">Всплывающие уведомления включены: за 15 минут до занятия.</div><button class="small-btn" style="margin-top:6px;" onclick="notifSet(false)">Выключить уведомления</button>' : '<button class="add-btn" style="height:44px;margin-top:8px;font-size:15px;" onclick="notifSet(true)">Включить всплывающие уведомления</button>') +
+    '<div class="db-msg" id="rem-msg"></div></div>');
   box.style.display = 'block';
 }
 
@@ -8255,6 +8453,817 @@ renderCalendar();
 renderDay();
 detectAnketaLink();
 void fitCoachWebAuth.finishLogin();
+
+
+/* ---------- Группы ---------- */
+
+var nextGroupId = 1;
+var curGroup = 0;
+var formGroup = 0;
+var pendingGroupForm = 0;
+var BOX_DRILLS = ['Бой с тенью', 'Работа на лапах', 'Работа на груше', 'Работа на мешке', 'Отработка в парах', 'Спарринг', 'Серии ударов', 'Защита и уклоны', 'Клинч', 'Скакалка', 'Кроссфит', 'Берпи', 'Выпрыгивания', 'Отжимания', 'Пресс', 'Растяжка', 'Разминка', 'Заминка'];
+
+function groupLibOptions() {
+  var h = '<option value="">Выбрать упражнение</option><optgroup label="Бокс">';
+  for (var i = 0; i < BOX_DRILLS.length; i++) { h += '<option value="' + BOX_DRILLS[i] + '">' + BOX_DRILLS[i] + '</option>'; }
+  return h + '</optgroup>' + libraryOptions().replace('<option value="">Выбрать из библиотеки</option>', '');
+}
+
+function groupById(id) {
+  for (var i = 0; i < fgroups.length; i++) { if (fgroups[i].id === id) { return fgroups[i]; } }
+  return null;
+}
+
+function groupMembers(g) {
+  var r = [];
+  for (var i = 0; i < clients.length; i++) { if (clients[i].groupId === g.id) { r.push(clients[i]); } }
+  return r;
+}
+
+function clMode(m) {
+  document.getElementById('clm-0').className = (m === 0) ? 'on' : '';
+  document.getElementById('clm-1').className = (m === 1) ? 'on' : '';
+  document.getElementById('clients-block').style.display = (m === 0) ? 'block' : 'none';
+  document.getElementById('groups-block').style.display = (m === 1) ? 'block' : 'none';
+  if (m === 1) { renderGroups(); }
+}
+
+function renderGroups() {
+  var h = '', i;
+  if (fgroups.length === 0) { h = '<div class="empty">Групп пока нет. Создайте первую, например «Бокс».</div>'; }
+  for (i = 0; i < fgroups.length; i++) {
+    var g = fgroups[i], n = groupMembers(g).length;
+    h += swRow('<button class="row-btn" onclick="openGroup(' + g.id + ')"><div class="row-name">' + esc(g.name) + '</div>' +
+      '<div class="row-sub">Участников: ' + n + (g.schedule && schedHasDays(g.schedule) ? ' · ' + scheduleSummary(g.schedule) : '') + '</div></button>',
+      [['Открыть', 'openGroup(' + g.id + ')', 'sw-edit'], ['Удалить', 'groupDeleteId(' + g.id + ')', 'sw-del']]);
+  }
+  document.getElementById('groups-list').innerHTML = h;
+}
+
+function groupCreate() {
+  var name = trimStr(document.getElementById('g-new-name').value);
+  var err = document.getElementById('g-new-err');
+  if (name === '') { err.innerHTML = 'Введите название группы'; return; }
+  for (var i = 0; i < fgroups.length; i++) {
+    if (fgroups[i].name.toLowerCase() === name.toLowerCase()) { err.innerHTML = 'Такая группа уже есть'; return; }
+  }
+  err.innerHTML = '';
+  var g = { id: nextGroupId, name: name, schedule: null, program: [] };
+  nextGroupId = nextGroupId + 1;
+  fgroups.push(g);
+  document.getElementById('g-new-name').value = '';
+  openGroup(g.id);
+}
+
+function openGroup(id) {
+  var g = groupById(id);
+  if (!g) { return; }
+  curGroup = id;
+  if (g.schedule && schedHasDays(g.schedule)) {
+    sched.gr = { days: g.schedule.days.slice(), time: g.schedule.time, from: g.schedule.from || todayKey(), usePlan: false };
+  } else {
+    sched.gr = newSched();
+  }
+  renderGroup();
+  showView('view-group', 'clients');
+}
+
+function groupBack() {
+  showTab('clients');
+  clMode(1);
+}
+
+function renderGroup() {
+  var g = groupById(curGroup);
+  if (!g) { groupBack(); return; }
+  var y = window.pageYOffset || 0;
+  var mem = groupMembers(g), i, j, k;
+  var paid = 0, debt = 0;
+  for (i = 0; i < purchases.length; i++) {
+    var own = false;
+    for (j = 0; j < mem.length; j++) { if (mem[j].id === purchases[i].clientId) { own = true; } }
+    if (own) { paid = paid + purchasePaid(purchases[i]); debt = debt + purchaseDebt(purchases[i]); }
+  }
+  var h = '<h1>' + esc(g.name) + '</h1>';
+  // участники
+  h += '<div class="card"><div class="sec-title" style="margin-top:0;">Участники: ' + mem.length + '</div>';
+  h += '<div class="row-sub" style="margin-bottom:10px;">Оплачено: ' + money(paid) + ' · Долг: ' + money(debt) + '</div>';
+  if (mem.length === 0) { h += '<div class="row-sub">Пока никого нет. Добавьте человека.</div>'; } else { h += '<div class="row-sub" style="margin-bottom:8px;">Проведите по участнику влево: изменить или убрать из группы.</div>'; }
+  for (i = 0; i < mem.length; i++) {
+    var c = mem[i], info = [];
+    if (c.age) { info.push('возраст ' + esc(c.age)); }
+    if (c.height) { info.push('рост ' + esc(c.height) + ' см'); }
+    if (c.weight) { info.push('вес ' + esc(c.weight) + ' кг'); }
+    h += swRow(avatarHtml(c, 'avatar', '') +
+      '<button class="row-btn" onclick="openDetail(' + c.id + ')"><div class="row-name">' + esc(c.name) + '</div>' +
+      '<div class="row-sub">' + (info.length ? info.join(', ') : 'данные не заполнены') + '</div>' +
+      '<div class="row-sub">Абонемент: осталось ' + clientRemaining(c) + '</div></button>',
+      [['Изменить', 'openForm(' + c.id + ')', 'sw-edit'], ['Убрать', 'groupRemoveMember(' + c.id + ')', 'sw-del']]);
+  }
+  h += '<button class="add-btn" onclick="groupAddNew()">+ Новый участник</button>';
+  var free = [];
+  for (i = 0; i < clients.length; i++) { if (!clients[i].groupId) { free.push(clients[i]); } }
+  if (free.length) {
+    h += '<div class="label">Добавить из ваших клиентов</div><select class="input" id="g-attach">';
+    for (i = 0; i < free.length; i++) { h += '<option value="' + free[i].id + '">' + esc(free[i].name) + '</option>'; }
+    h += '</select><button class="small-btn" style="margin-top:8px;" onclick="groupAttach()">Добавить в группу</button>';
+  }
+  h += '</div>';
+  // расписание
+  h += '<div class="card"><div class="sec-title" style="margin-top:0;">Расписание группы</div>';
+  if (g.schedule && schedHasDays(g.schedule)) { h += '<div style="font-size:17px;font-weight:600;margin-bottom:8px;">' + scheduleSummary(g.schedule) + '</div>'; }
+  h += schedEditorHtml('gr').replace(/<button class="small-btn[^"]*" style="min-height:44px;width:100%;margin-top:12px;" onclick="toggleSchedPlan\('gr'\)">.*?<\/button>/, '');
+  h += '<button class="add-btn" onclick="groupSaveSchedule()">Сохранить и записать всех участников</button>' +
+    '<div class="row-sub" style="margin-top:6px;">Занятия появятся в графике у каждого участника, пока у него есть неиспользованные тренировки по абонементу.</div>' +
+    '<div class="error" id="g-sched-err"></div></div>';
+  // программа
+  h += groupProgramHtml(g);
+  // настройки
+  h += '<div class="card"><div class="sec-title" style="margin-top:0;">Название группы</div>' +
+    '<input class="input" type="text" value="' + esc(g.name) + '" onchange="groupRename(this.value)">' +
+    '<button class="big-btn big-dark" style="margin:12px 0 0 0;" onclick="groupDelete()">Удалить группу</button>' +
+    '<div class="row-sub" style="margin-top:6px;">Участники останутся в списке клиентов.</div></div>';
+  document.getElementById('group-body').innerHTML = h;
+  window.scrollTo(0, y);
+}
+
+function groupAddNew() {
+  pendingGroupForm = curGroup;
+  openForm(null);
+}
+
+function groupAttach() {
+  var el = document.getElementById('g-attach');
+  if (!el) { return; }
+  var c = findClientById(parseInt(el.value, 10));
+  if (!c) { return; }
+  c.groupId = curGroup;
+  var g = groupById(curGroup);
+  if (g && !c.schedule && g.schedule && schedHasDays(g.schedule)) {
+    applySchedule(c, { days: g.schedule.days.slice(), time: g.schedule.time, from: g.schedule.from || todayKey(), usePlan: false, groupId: g.id });
+  }
+  renderGroup();
+}
+
+function groupRemoveMember(id) {
+  var c = findClientById(id);
+  if (!c) { return; }
+  c.groupId = 0;
+  untagGroupTrainings(c.id);
+  renderGroup();
+}
+
+function groupSaveSchedule() {
+  var g = groupById(curGroup);
+  var err = document.getElementById('g-sched-err');
+  if (!g) { return; }
+  if (!schedHasDays(sched.gr)) { err.innerHTML = 'Выберите дни недели'; return; }
+  if (sched.gr.time === '') { err.innerHTML = 'Выберите время занятий'; return; }
+  g.schedule = { days: sched.gr.days.slice(), time: sched.gr.time, from: sched.gr.from || todayKey(), usePlan: false };
+  var mem = groupMembers(g);
+  for (var i = 0; i < mem.length; i++) {
+    applySchedule(mem[i], { days: g.schedule.days.slice(), time: g.schedule.time, from: g.schedule.from, usePlan: false, groupId: g.id });
+  }
+  renderCalendar();
+  renderDay();
+  renderGroup();
+}
+
+function groupRename(v) {
+  var g = groupById(curGroup);
+  v = trimStr(v);
+  if (g && v !== '') { g.name = v; }
+  renderGroup();
+}
+
+function groupDeleteId(id) {
+  curGroup = id;
+  groupDelete();
+}
+
+function groupDelete() {
+  var g = groupById(curGroup);
+  if (!g) { return; }
+  if (!confirm('Удалить группу «' + g.name + '»? Участники останутся в списке клиентов.')) { return; }
+  var mem = groupMembers(g), a = [], i;
+  for (i = 0; i < mem.length; i++) { mem[i].groupId = 0; untagGroupTrainings(mem[i].id); }
+  for (i = 0; i < fgroups.length; i++) { if (fgroups[i].id !== g.id) { a.push(fgroups[i]); } }
+  fgroups = a;
+  groupBack();
+}
+
+function groupProgAdd() {
+  var g = groupById(curGroup);
+  var name = trimStr(document.getElementById('g-ex-name').value);
+  if (!g) { return; }
+  if (name === '') { document.getElementById('g-ex-err').innerHTML = 'Выберите упражнение или введите название'; return; }
+  g.program.push({ name: name, planSets: [], rest: 0, day: parseInt(document.getElementById('g-ex-day').value, 10) });
+  renderGroup();
+}
+
+function groupProgName(i, v) {
+  var g = groupById(curGroup);
+  v = trimStr(v);
+  if (g && g.program[i] && v !== '') { g.program[i].name = v; }
+}
+
+function groupProgSet(i, k, key, v) {
+  var g = groupById(curGroup);
+  if (g && g.program[i] && g.program[i].sets[k]) { g.program[i].sets[k][key] = trimStr(v); }
+}
+
+function groupProgAddSet(i) {
+  var g = groupById(curGroup);
+  if (!g || !g.program[i]) { return; }
+  var sets = g.program[i].sets;
+  var last = sets.length ? sets[sets.length - 1] : { reps: '', weight: '', time: '' };
+  sets.push({ reps: last.reps, weight: last.weight, time: last.time });
+  renderGroup();
+}
+
+function groupProgDelSet(i, k) {
+  var g = groupById(curGroup);
+  if (!g || !g.program[i]) { return; }
+  g.program[i].sets.splice(k, 1);
+  renderGroup();
+}
+
+function groupProgDel(i) {
+  var g = groupById(curGroup);
+  if (!g) { return; }
+  g.program.splice(i, 1);
+  renderGroup();
+}
+
+
+
+/* ---------- Программа группы (как в плане клиента) ---------- */
+
+var DAY_SHORT = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+function gpDaySelect(id) {
+  var h = '<select class="input rest-sel" id="' + id + '"><option value="-1">Каждое занятие</option>';
+  for (var i = 0; i < 7; i++) { h += '<option value="' + i + '">Только ' + dayNames[i].toLowerCase() + '</option>'; }
+  return h + '</select>';
+}
+
+function gpForDate(g, date) {
+  var wd = weekdayOf(date), out = [];
+  for (var i = 0; i < g.program.length; i++) {
+    var d = (g.program[i].day === undefined) ? -1 : g.program[i].day;
+    if (d === -1 || d === wd) { out.push(i); }
+  }
+  return out;
+}
+
+function gpTheme(d, v) {
+  var g = groupById(curGroup);
+  if (!g) { return; }
+  if (!g.themes) { g.themes = ['', '', '', '', '', '', '']; }
+  g.themes[d] = trimStr(v);
+}
+
+function gpNorm(it) {
+  if (!it.planSets) {
+    it.planSets = [];
+    var old = it.sets || [];
+    for (var k = 0; k < old.length; k++) {
+      it.planSets.push({ weight: old[k].weight || '', reps: old[k].reps || '', extra: old[k].time ? 'время ' + old[k].time : '' });
+    }
+  }
+  return it;
+}
+
+function groupProgramHtml(g) {
+  var h = '<div class="card"><div class="sec-title" style="margin-top:0;">Тема занятий по дням</div><div class="row-sub" style="margin-bottom:6px;">Например: вторник, отработка в парах; четверг, кроссфит; суббота, спарринги.</div>';
+  for (var td = 0; td < 7; td++) {
+    h += '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;"><div style="width:30px;font-weight:700;">' + DAY_SHORT[td] + '</div>' +
+      '<input class="input" type="text" style="margin:0;" placeholder="—" value="' + esc((g.themes && g.themes[td]) || '') + '" onchange="gpTheme(' + td + ',this.value)"></div>';
+  }
+  h += '</div><div class="card"><div class="sec-title" style="margin-top:0;">Программа тренировок группы</div>';
+  if (g.program.length === 0) { h += '<div class="row-sub">Добавьте упражнения: подходы, повторения, вес и отдых. Программа записывается участникам в графике.</div>'; }
+  for (var i = 0; i < g.program.length; i++) {
+    var it = gpNorm(g.program[i]), ps = it.planSets;
+    h += '<div class="card" style="background:var(--field);box-shadow:none;margin:10px 0 0 0;"><div style="display:flex;align-items:center;">' + lead(exThumb(it.name, 44)) +
+      '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(it.name) + '</div>' +
+      '<div class="row-sub">' + (it.day >= 0 ? DAY_SHORT[it.day] + ' · ' : 'Каждое занятие · ') + 'подходов: ' + ps.length + restLine(it.rest) + '</div></div>' +
+      '<button class="del-x" onclick="gpDel(' + i + ')">✕</button></div>' +
+      '<div class="label">Отдых между подходами</div>' + restSelect(it.rest, 'gpRest(' + i + ',this.value)');
+    for (var k = 0; k < ps.length; k++) {
+      h += '<div class="kv" style="align-items:center;padding-bottom:2px;"><span class="muted">Подход ' + (k + 1) + '</span><span>' + setFull(ps[k]) + '</span>' +
+        '<button class="small-btn" onclick="gpDelSet(' + i + ',' + k + ')">✕</button></div>';
+    }
+    h += '<div class="label">Подход ' + (ps.length + 1) + '</div>' + (isCardioName(it.name) ? cardioInputsHtml('gp-c-' + i) : '<div class="grid2">' +
+      '<input class="input" type="number" inputmode="decimal" id="gp-sw-' + i + '" placeholder="Вес, кг (не нужно)">' +
+      '<input class="input" type="number" inputmode="numeric" id="gp-sr-' + i + '" placeholder="Повторы (не нужно)"></div>') +
+      '<input class="input" type="text" id="gp-sx-' + i + '" placeholder="Время или комментарий, например 3 мин" style="margin-top:8px;">' +
+      '<button class="add-btn" style="height:44px;margin-top:8px;font-size:15px;" onclick="gpAddSet(' + i + ')">+ Добавить подход</button>' +
+      (ps.length > 0 ? '<button class="small-btn" style="margin-top:6px;width:100%;min-height:40px;" onclick="gpRepeat(' + i + ')">Повторить прошлый подход</button>' : '') +
+      '<div class="error" id="gp-se-' + i + '"></div></div>';
+  }
+  h += '<div class="label">Новое упражнение</div><select class="input" id="g-lib" onchange="fillFromLibrary(\'g-lib\',\'g-ex-name\')">' + groupLibOptions() + '</select>' +
+    '<div class="label">День недели</div>' + gpDaySelect('g-ex-day') +
+    '' +
+    '<input class="input" type="text" id="g-ex-name" list="g-ex-list" placeholder="Или введите своё название" style="margin-top:8px;"><datalist id="g-ex-list">';
+  for (var d = 0; d < BOX_DRILLS.length; d++) { h += '<option value="' + BOX_DRILLS[d] + '"></option>'; }
+  h += '</datalist><div class="error" id="g-ex-err"></div><button class="add-btn" onclick="groupProgAdd()">Добавить упражнение</button></div>';
+  return h;
+}
+
+function gpItem(i) {
+  var g = groupById(curGroup);
+  return (g && g.program[i]) ? gpNorm(g.program[i]) : null;
+}
+
+function gpRest(i, v) { var it = gpItem(i); if (it) { it.rest = parseInt(v, 10) || 0; } }
+
+function gpAddSet(i) {
+  var it = gpItem(i);
+  if (!it) { return; }
+  if (isCardioName(it.name)) {
+    var cs = cardioRead('gp-c-' + i, 'gp-se-' + i, 'gp-sx-' + i);
+    if (!cs) { return; }
+    it.planSets.push(cs);
+  } else {
+    var reps = document.getElementById('gp-sr-' + i).value;
+    var wt = document.getElementById('gp-sw-' + i).value;
+    var ex = trimStr(document.getElementById('gp-sx-' + i).value);
+    if (reps === '' && wt === '' && ex === '') { document.getElementById('gp-se-' + i).innerHTML = 'Заполните хотя бы одно поле: повторы, вес или комментарий (например, 3 мин)'; return; }
+    it.planSets.push({ weight: wt, reps: reps, extra: ex });
+  }
+  renderGroup();
+}
+
+function gpRepeat(i) {
+  var it = gpItem(i);
+  if (!it || it.planSets.length === 0) { return; }
+  it.planSets.push(copySet(it.planSets[it.planSets.length - 1], true));
+  renderGroup();
+}
+
+function gpDelSet(i, k) { var it = gpItem(i); if (it) { it.planSets.splice(k, 1); renderGroup(); } }
+
+function gpDel(i) { var g = groupById(curGroup); if (g) { g.program.splice(i, 1); renderGroup(); } }
+
+var gsMsg = '';
+var gsOpenEx = -1;
+
+function gsExToggle(i) {
+  gsOpenEx = (gsOpenEx === i) ? -1 : i;
+  gsMsg = '';
+  renderDay();
+}
+
+function gsExDetailHtml(g, i, dq) {
+  var it = gpNorm(g.program[i]), ps = it.planSets;
+  var h = '<div style="background:var(--field);border-radius:14px;padding:10px;margin:4px 0 8px 0;">' +
+    '<div class="label" style="margin-top:0;">Отдых между подходами</div>' + restSelect(it.rest, 'gsRest(' + dq + ',' + i + ',this.value)');
+  for (var k = 0; k < ps.length; k++) {
+    h += '<div class="kv" style="align-items:center;padding:6px 0;"><span class="muted">' + (k + 1) + '</span><span style="flex:1;margin-left:10px;">' + setFull(ps[k]) + '</span>' +
+      '<button class="small-btn" onclick="gsDelSet(' + dq + ',' + i + ',' + k + ')">✕</button></div>';
+  }
+  h += '<div class="label">Подход ' + (ps.length + 1) + '</div>' + (isCardioName(it.name) ? cardioInputsHtml('gse-c') : '<div class="grid2">' +
+    '<input class="input" type="number" inputmode="decimal" id="gse-sw" placeholder="Вес, кг">' +
+    '<input class="input" type="number" inputmode="numeric" id="gse-sr" placeholder="Повторы"></div>') +
+    '<input class="input" type="text" id="gse-sx" placeholder="Время или комментарий, например 3 мин" style="margin-top:6px;">' +
+    '<div class="row-sub">Можно заполнить только нужное: например, одно время.</div>' +
+    '<button class="small-btn ok" style="min-height:44px;width:100%;margin-top:6px;" onclick="gsAddSet(' + dq + ',' + i + ')">+ Добавить подход</button>' +
+    (ps.length > 0 ? '<button class="small-btn" style="min-height:40px;width:100%;margin-top:6px;" onclick="gsRepeatSet(' + dq + ',' + i + ')">Повторить прошлый подход</button>' : '') +
+    '<div class="error" id="gse-err"></div></div>';
+  return h;
+}
+
+function gsRefresh(gid, date, time) {
+  applyGroupProgram(gid, date, time, true);
+  renderDay();
+}
+
+function gsRest(gid, date, time, i, v) {
+  var g = groupById(gid);
+  if (!g || !g.program[i]) { return; }
+  g.program[i].rest = parseInt(v, 10) || 0;
+  gsRefresh(gid, date, time);
+}
+
+function gsAddSet(gid, date, time, i) {
+  var g = groupById(gid);
+  if (!g || !g.program[i]) { return; }
+  var it = gpNorm(g.program[i]);
+  if (isCardioName(it.name)) {
+    var cs = cardioRead('gse-c', 'gse-err', 'gse-sx');
+    if (!cs) { return; }
+    it.planSets.push(cs);
+  } else {
+    var reps = document.getElementById('gse-sr').value, wt = document.getElementById('gse-sw').value, ex = trimStr(document.getElementById('gse-sx').value);
+    if (reps === '' && wt === '' && ex === '') { document.getElementById('gse-err').innerHTML = 'Заполните хотя бы одно поле'; return; }
+    it.planSets.push({ weight: wt, reps: reps, extra: ex });
+  }
+  gsRefresh(gid, date, time);
+}
+
+function gsRepeatSet(gid, date, time, i) {
+  var g = groupById(gid);
+  if (!g || !g.program[i]) { return; }
+  var it = gpNorm(g.program[i]);
+  if (it.planSets.length === 0) { return; }
+  it.planSets.push(copySet(it.planSets[it.planSets.length - 1], true));
+  gsRefresh(gid, date, time);
+}
+
+function gsDelSet(gid, date, time, i, k) {
+  var g = groupById(gid);
+  if (!g || !g.program[i]) { return; }
+  gpNorm(g.program[i]).planSets.splice(k, 1);
+  gsRefresh(gid, date, time);
+}
+
+function applyGroupProgram(gid, date, time, quiet) {
+  var g = groupById(gid);
+  if (!g || g.program.length === 0) { return 0; }
+  var n = 0, i, j;
+  for (i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.groupId !== gid || t.date !== date || t.time !== time) { continue; }
+    var keep = [];
+    for (j = 0; j < workouts.length; j++) {
+      if (workouts[j].trainingId === t.id && workouts[j].sets.length === 0 && !workouts[j].fin) { continue; }
+      keep.push(workouts[j]);
+    }
+    workouts = keep;
+    var items = [], idx = gpForDate(g, t.date);
+    for (var k = 0; k < idx.length; k++) {
+      var pn = gpNorm(g.program[idx[k]]), dup = false;
+      for (j = 0; j < workouts.length; j++) { if (workouts[j].trainingId === t.id && workouts[j].name === pn.name) { dup = true; } }
+      if (!dup) { items.push(pn); }
+    }
+    attachProgram(t.id, t.clientId, t.date, false, items);
+    n = n + 1;
+  }
+  if (!quiet) { gsMsg = 'Программа записана участникам: ' + n + '. Откройте клиента, чтобы увидеть упражнения.'; renderDay(); }
+  return n;
+}
+
+function gsExDone(name, items) {
+  var any = false;
+  for (var i = 0; i < items.length; i++) {
+    for (var j = 0; j < workouts.length; j++) {
+      if (workouts[j].trainingId === items[i].id && workouts[j].name === name) { any = true; if (!workouts[j].fin) { return false; } }
+    }
+  }
+  return any;
+}
+
+function gsToggleEx(gid, date, time, name) {
+  var items = [], i, j;
+  for (i = 0; i < trainings.length; i++) {
+    if (trainings[i].groupId === gid && trainings[i].date === date && trainings[i].time === time) { items.push(trainings[i]); }
+  }
+  var nd = !gsExDone(name, items);
+  for (i = 0; i < items.length; i++) {
+    for (j = 0; j < workouts.length; j++) {
+      if (workouts[j].trainingId === items[i].id && workouts[j].name === name) { workouts[j].fin = nd; }
+    }
+  }
+  gsMsg = '';
+  renderDay();
+}
+
+function gsAddEx(gid, date, time) {
+  var g = groupById(gid);
+  var name = trimStr(document.getElementById('gs-name').value);
+  if (!g) { return; }
+  if (name === '') { gsMsg = 'Выберите упражнение из списка'; renderDay(); return; }
+  g.program.push({ name: name, planSets: [], rest: 0, day: parseInt(document.getElementById('gs-day').value, 10) });
+  applyGroupProgram(gid, date, time, true);
+  gsMsg = 'Упражнение «' + name + '» добавлено в программу группы и всем участникам. Подходы и отдых заполните в разделе группы.';
+  renderDay();
+}
+
+function gsDelEx(gid, i, date, time) {
+  var g = groupById(gid);
+  if (!g) { return; }
+  g.program.splice(i, 1);
+  applyGroupProgram(gid, date, time, true);
+  gsMsg = 'Упражнение убрано из программы.';
+  renderDay();
+}
+
+
+/* ---------- Всплывающие уведомления ---------- */
+
+function notifOnFlag() {
+  try { return localStorage.getItem('fitcoach_notif') === '1'; } catch (e) { return false; }
+}
+
+function notifSet(on) {
+  try { localStorage.setItem('fitcoach_notif', on ? '1' : '0'); } catch (e) { }
+  if (on) {
+    try { if (window.Notification && Notification.permission === 'default') { Notification.requestPermission(); } } catch (e2) { }
+    popupShow('Уведомления включены. Напомним за 15 минут до занятия.');
+    notifTick();
+  }
+  renderReminders();
+}
+
+function popupShow(text) {
+  var p = document.getElementById('popup');
+  if (!p) { return; }
+  document.getElementById('popup-text').innerHTML = text;
+  p.style.display = 'flex';
+  try { if (navigator.vibrate) { navigator.vibrate(200); } } catch (e) { }
+  try { if (window.Notification && Notification.permission === 'granted') { new Notification('FitCoach', { body: text.replace(/<[^>]*>/g, '') }); } } catch (e2) { }
+}
+
+function popupClose() {
+  document.getElementById('popup').style.display = 'none';
+}
+
+function notifTick() {
+  if (!notifOnFlag()) { return; }
+  var nw = new Date();
+  var tk = todayKey();
+  var nowMin = nw.getHours() * 60 + nw.getMinutes();
+  var seen = '';
+  try { seen = localStorage.getItem('fitcoach_notified') || ''; } catch (e) { }
+  var list = trainingsOn(tk), shown = {}, msgs = [];
+  for (var i = 0; i < list.length; i++) {
+    var t = list[i];
+    if (t.status !== 'planned') { continue; }
+    var diff = minOf(t.time) - nowMin;
+    if (diff < 0 || diff > 15) { continue; }
+    var key = tk + '|' + t.time + '|' + (t.groupId ? 'g' + t.groupId : 'c' + t.clientId);
+    if (seen.indexOf(key + ';') >= 0 || shown[key]) { continue; }
+    shown[key] = true;
+    var c = findClientById(t.clientId), g = t.groupId ? groupById(t.groupId) : null;
+    msgs.push({ key: key, text: 'Через ' + diff + ' мин, ' + t.time + ': ' + esc(g ? 'группа ' + g.name : (c ? c.name : '?')) });
+  }
+  if (msgs.length === 0) { return; }
+  var out = [];
+  for (var j = 0; j < msgs.length; j++) { seen = seen + msgs[j].key + ';'; out.push(msgs[j].text); }
+  if (seen.length > 3000) { seen = seen.slice(-1500); }
+  try { localStorage.setItem('fitcoach_notified', seen); } catch (e3) { }
+  popupShow(out.join('<br>'));
+}
+
+setInterval(notifTick, 30000);
+setTimeout(notifTick, 2000);
+
+/* ---------- Свайп строк ---------- */
+
+var SW = { w: 160, el: null, x: 0, y: 0, base: 0, dx: 0, drag: false, decided: false, open: null, suppress: false };
+
+var ICON_EDIT = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+var ICON_TRASH = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
+
+function swIcon(label) {
+  if (label === 'Изменить') { return ICON_EDIT; }
+  if (label === 'Удалить' || label === 'Убрать') { return ICON_TRASH; }
+  return label;
+}
+
+function swWrap(inner, acts, cls) {
+  var a = '';
+  for (var i = 0; i < acts.length; i++) {
+    a += '<button class="' + acts[i][2] + '" aria-label="' + acts[i][0] + '" onclick="' + acts[i][1] + '">' + swIcon(acts[i][0]) + '</button>';
+  }
+  var w = 80 * acts.length;
+  return '<div class="sw"><div class="sw-acts" style="width:' + w + 'px;">' + a + '</div><div class="' + cls + ' sw-front" data-open="0" data-w="' + w + '">' + inner + '</div></div>';
+}
+
+function swRow(inner, acts) { return swWrap(inner, acts, 'row'); }
+
+function swCard(inner, acts, cls) { return swWrap(inner, acts, 'card ' + cls); }
+
+function swSet(el, x) {
+  el.style.transform = 'translateX(' + x + 'px)';
+  el.setAttribute('data-open', x < 0 ? '1' : '0');
+}
+
+function swCloseAll(except) {
+  var l = document.querySelectorAll('.sw-front');
+  for (var i = 0; i < l.length; i++) { if (l[i] !== except && l[i].getAttribute('data-open') === '1') { swSet(l[i], 0); } }
+}
+
+document.addEventListener('pointerdown', function (e) {
+  var f = e.target.closest ? e.target.closest('.sw-front') : null;
+  swCloseAll(f);
+  if (!f) { return; }
+  var tg = e.target.tagName;
+  if (tg === 'INPUT' || tg === 'SELECT' || tg === 'TEXTAREA') { return; }
+  SW.el = f; SW.x = e.clientX; SW.y = e.clientY; SW.dx = 0; SW.drag = false; SW.decided = false;
+  SW.w = parseInt(f.getAttribute('data-w') || '160', 10);
+  SW.base = (f.getAttribute('data-open') === '1') ? -SW.w : 0;
+});
+
+document.addEventListener('pointermove', function (e) {
+  if (!SW.el) { return; }
+  var dx = e.clientX - SW.x, dy = e.clientY - SW.y;
+  if (!SW.decided) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) { return; }
+    SW.decided = true;
+    SW.drag = Math.abs(dx) > Math.abs(dy);
+    if (SW.drag) { SW.el.style.transition = 'none'; }
+  }
+  if (!SW.drag) { return; }
+  SW.dx = dx;
+  var x = SW.base + dx;
+  if (x > 0) { x = 0; }
+  if (x < -SW.w) { x = -SW.w; }
+  SW.el.style.transform = 'translateX(' + x + 'px)';
+});
+
+function swEnd() {
+  var el = SW.el;
+  SW.el = null;
+  if (!el) { return; }
+  el.style.transition = '';
+  if (SW.drag) {
+    swSet(el, (SW.base + SW.dx < -SW.w / 2) ? -SW.w : 0);
+    SW.suppress = true;
+    setTimeout(function () { SW.suppress = false; }, 300);
+  }
+}
+document.addEventListener('pointerup', swEnd);
+document.addEventListener('pointercancel', swEnd);
+
+document.addEventListener('click', function (e) {
+  var f = e.target.closest ? e.target.closest('.sw-front') : null;
+  if (!f) { return; }
+  if (SW.suppress) { e.stopPropagation(); e.preventDefault(); return; }
+  if (f.getAttribute('data-open') === '1') { e.stopPropagation(); e.preventDefault(); swSet(f, 0); }
+}, true);
+
+/* ---------- Групповые занятия в графике ---------- */
+
+var openGSess = '';
+
+function untagGroupTrainings(clientId) {
+  for (var i = 0; i < trainings.length; i++) {
+    if (trainings[i].clientId === clientId && trainings[i].groupId) { trainings[i].groupId = 0; }
+  }
+}
+
+function addGroupTraining(gid, time) {
+  var err = document.getElementById('form-error');
+  var g = groupById(gid);
+  if (!g) { err.innerHTML = 'Группа не найдена'; return; }
+  var mem = groupMembers(g);
+  if (mem.length === 0) { err.innerHTML = 'В группе пока нет участников. Добавьте их во вкладке «Клиенты», раздел «Группы».'; return; }
+  if (time === '') { err.innerHTML = 'Выберите время'; return; }
+  for (var i = 0; i < trainings.length; i++) {
+    if (trainings[i].groupId === gid && trainings[i].date === selectedDate && trainings[i].time === time) { err.innerHTML = 'Эта группа уже записана на это время'; return; }
+  }
+  err.innerHTML = '';
+  for (var j = 0; j < mem.length; j++) {
+    trainings.push({ id: nextTrainingId, clientId: mem[j].id, date: selectedDate, time: time, status: 'planned', groupId: gid });
+    nextTrainingId = nextTrainingId + 1;
+  }
+  applyGroupProgram(gid, selectedDate, time, true);
+  renderCalendar();
+  renderDay();
+}
+
+function dayCardsHtml(list) {
+  var out = [], seen = {}, i, t;
+  for (i = 0; i < list.length; i++) {
+    t = list[i];
+    if (t.groupId && groupById(t.groupId)) {
+      var key = t.groupId + '|' + t.time + '|' + t.date;
+      if (!seen[key]) { seen[key] = { g: t.groupId, items: [] }; out.push({ k: key }); }
+      seen[key].items.push(t);
+    } else {
+      out.push({ t: t });
+    }
+  }
+  var html = '';
+  for (i = 0; i < out.length; i++) {
+    html += out[i].k ? groupSessionHtml(out[i].k, seen[out[i].k].items) : trainingCardHtml(out[i].t);
+  }
+  return html;
+}
+
+function groupSessionHtml(key, items) {
+  var g = groupById(items[0].groupId);
+  var come = 0, no = 0, sick = 0, i;
+  for (i = 0; i < items.length; i++) {
+    if (items[i].status === 'done') { come = come + 1; }
+    else if (items[i].status === 'cancel_client') { if (items[i].sick) { sick = sick + 1; } else { no = no + 1; } }
+  }
+  var isOpen = (openGSess === key);
+  var h = '<div style="display:flex;align-items:center;">' +
+    '<button class="row-btn" style="display:flex;align-items:center;min-height:48px;" onclick="toggleGSess(\'' + key + '\')">' +
+    '<div class="time-badge">' + esc(items[0].time) + '</div>' +
+    '<div class="row-info"><div class="row-name">Группа: ' + esc(g.name) + '</div>' +
+    '<div class="row-sub">' + items.length + ' чел. · пришли ' + come + (no ? ' · не пришли ' + no : '') + (sick ? ' · приболели ' + sick : '') + '</div></div>' +
+    '<div class="muted" style="font-size:18px;padding:0 10px;">' + (isOpen ? '▴' : '▾') + '</div></button></div>';
+  if (isOpen) {
+    h += '<div style="margin-top:10px;">';
+    for (i = 0; i < items.length; i++) {
+      var tr = items[i], c = findClientById(tr.clientId);
+      var sel = (tr.status === 'done') ? 'come' : (tr.status === 'cancel_client' ? (tr.sick ? 'sick' : 'no') : '');
+      h += '<div class="gs-row"><div class="gs-name">' + esc(c ? c.name : '?') + '</div><div class="gs-btns">' +
+        '<button class="small-btn' + (sel === 'come' ? ' ok' : '') + '" style="min-height:44px;" onclick="setGMark(' + tr.id + ',\'come\')">Пришёл</button>' +
+        '<button class="small-btn' + (sel === 'no' ? ' bad' : '') + '" style="min-height:44px;" onclick="setGMark(' + tr.id + ',\'no\')">Не пришёл</button>' +
+        '<button class="small-btn' + (sel === 'sick' ? ' warn' : '') + '" style="min-height:44px;" onclick="setGMark(' + tr.id + ',\'sick\')">Приболел</button></div></div>';
+    }
+    var dq = g.id + ',\'' + items[0].date + '\',\'' + items[0].time + '\'';
+    var wdN = weekdayOf(items[0].date), pidx = gpForDate(g, items[0].date), doneN = 0;
+    for (var pq = 0; pq < pidx.length; pq++) { if (gsExDone(g.program[pidx[pq]].name, items)) { doneN = doneN + 1; } }
+    h += '<div class="sec-title" style="margin:12px 0 4px 0;">Программа занятия' + (pidx.length ? ': выполнено ' + doneN + ' из ' + pidx.length : '') + '</div>';
+    if (g.themes && g.themes[wdN]) { h += '<div class="row-sub" style="margin-bottom:6px;">Тема: <b>' + esc(g.themes[wdN]) + '</b></div>'; }
+    if (pidx.length === 0) { h += '<div class="row-sub">На этот день упражнений нет. Добавьте ниже.</div>'; }
+    for (var pi2 = 0; pi2 < pidx.length; pi2++) {
+      var pi = pidx[pi2], pit = gpNorm(g.program[pi]), pdone = gsExDone(pit.name, items);
+      h += '<div class="kv" style="align-items:center;gap:6px;"><span style="flex:1;' + (pdone ? 'opacity:0.6;text-decoration:line-through;' : '') + '">' + esc(pit.name) + '<span class="row-sub"> · подходов: ' + pit.planSets.length + restLine(pit.rest) + '</span></span>' +
+        '<button class="small-btn' + (pdone ? ' ok' : '') + '" onclick="gsToggleEx(' + dq + ',\'' + esc(pit.name).replace(/'/g, '') + '\')">' + (pdone ? 'Выполнено' : 'Готово') + '</button>' +
+        '<button class="small-btn' + (gsOpenEx === pi ? ' ok' : '') + '" onclick="gsExToggle(' + pi + ')">Подходы</button>' +
+        '<button class="small-btn" onclick="gsDelEx(' + g.id + ',' + pi + ',\'' + items[0].date + '\',\'' + items[0].time + '\')">✕</button></div>';
+      if (gsOpenEx === pi) { h += gsExDetailHtml(g, pi, dq); }
+    }
+    h += '<select class="input" id="gs-lib" style="margin-top:8px;" onchange="fillFromLibrary(\'gs-lib\',\'gs-name\')">' + groupLibOptions() + '</select>' +
+      '<input class="input" type="text" id="gs-name" placeholder="Или своё название" style="margin-top:6px;">' +
+      '<select class="input rest-sel" id="gs-day" style="margin-top:6px;"><option value="-1">Добавить на каждое занятие</option><option value="' + wdN + '">Только на ' + dayNames[wdN].toLowerCase() + '</option></select>' +
+      '<button class="small-btn" style="min-height:44px;width:100%;margin-top:6px;" onclick="gsAddEx(' + dq + ')">+ Добавить упражнение в программу</button>';
+    if (g.program.length > 0) {
+      h += '<button class="small-btn" style="min-height:44px;width:100%;margin-top:6px;" onclick="applyGroupProgram(' + dq + ')">Обновить у всех участников</button>';
+    }
+    h += '<button class="small-btn" style="min-height:44px;width:100%;margin-top:6px;" onclick="openGroup(' + g.id + ')">Подходы, повторы и отдых: в разделе группы</button>';
+    if (gsMsg !== '') { h += '<div class="row-sub green" style="margin-top:6px;">' + gsMsg + '</div>'; }
+    h += '<div class="grid2" style="margin-top:10px;"><button class="small-btn" style="min-height:44px;" onclick="gMarkAll(' + g.id + ',\'' + items[0].date + '\',\'' + items[0].time + '\')">Все пришли</button>' +
+      '<button class="small-btn" style="min-height:44px;" onclick="openGroup(' + g.id + ')">Открыть группу</button></div></div>';
+  }
+  return swCard(h, [['Удалить', 'deleteGSession(' + g.id + ',\'' + items[0].date + '\',\'' + items[0].time + '\')', 'sw-del']], '');
+}
+
+function toggleGSess(key) {
+  gsMsg = '';
+  gsOpenEx = -1;
+  openGSess = (openGSess === key) ? '' : key;
+  renderDay();
+}
+
+function setGMark(tid, kind) {
+  for (var i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.id !== tid) { continue; }
+    var cur = (t.status === 'done') ? 'come' : (t.status === 'cancel_client' ? (t.sick ? 'sick' : 'no') : '');
+    if (cur === kind) { t.status = 'planned'; t.sick = false; t.markedAt = ''; }
+    else {
+      t.status = (kind === 'come') ? 'done' : 'cancel_client';
+      t.sick = (kind === 'sick');
+      t.markedAt = todayKey();
+    }
+  }
+  renderCalendar();
+  renderDay();
+}
+
+function gMarkAll(gid, date, time) {
+  for (var i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.groupId === gid && t.date === date && t.time === time && t.status === 'planned') { t.status = 'done'; t.sick = false; t.markedAt = todayKey(); }
+  }
+  renderCalendar();
+  renderDay();
+}
+
+function deleteGSession(gid, date, time) {
+  if (!confirm('Убрать это занятие группы из графика? Отмеченные участники сохранятся.')) { return; }
+  var ids = {}, keep = [], i;
+  for (i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.groupId === gid && t.date === date && t.time === time && t.status === 'planned') { ids[t.id] = true; } else { keep.push(t); }
+  }
+  trainings = keep;
+  var wk = [];
+  for (i = 0; i < workouts.length; i++) { if (!ids[workouts[i].trainingId]) { wk.push(workouts[i]); } }
+  workouts = wk;
+  renderCalendar();
+  renderDay();
+}
+
+/* ---------- Завершение упражнения ---------- */
+
+function finCollapsedHtml(w, n) {
+  return '<div class="card"><div style="display:flex;align-items:center;">' + lead(exThumb(w.name, 40)) +
+    '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(w.name) + '</div>' +
+    '<div class="row-sub green">✓ Завершено · подходов: ' + n + '</div>' + (w.rest ? '<div class="row-sub">Отдых: ' + w.rest + ' сек</div>' : '') + '</div>' +
+    '<button class="small-btn" onclick="reopenWorkout(' + w.id + ')">Открыть</button></div></div>';
+}
+
+function finishWorkout(id) {
+  var w = findWorkout(id);
+  if (!w) { return; }
+  w.fin = true;
+  refreshProgram();
+}
+
+function reopenWorkout(id) {
+  var w = findWorkout(id);
+  if (!w) { return; }
+  w.fin = false;
+  refreshProgram();
+}
 
 /* ---------- Анатомия: 3D-модель ---------- */
 
@@ -9050,6 +10059,7 @@ var GUIDE_TRAINER = [
   ['Вход и защита', 'На первом экране нажмите «Я ТРЕНЕР». Все данные хранятся только на этом устройстве. В «Профиле» в блоке «Данные и защита» можно поставить ПИН-код, чтобы никто чужой не открыл ваших клиентов.'],
   ['График', 'Первая вкладка внизу. Показывает занятия на день или неделю. Кнопка «Календарь» открывает месяц. Нажмите на занятие, чтобы отметить его проведённым или отменённым. «+ Добавить клиента в этот день» записывает клиента в график.'],
   ['Клиенты', 'Вкладка «Клиенты». Кнопка «Добавить клиента» создаёт карточку: данные, абонемент (сколько тренировок, цена, оплачено или ожидает), дни и время занятий (они сами попадут в график), тип тренировок, зал или онлайн, замеры и фото. Фильтры сверху: «Анкеты», «Общие клиенты», «Действующие».'],
+  ['Группы', 'Вкладка «Клиенты», переключатель «Группы». Создайте группу (например, «Бокс»), добавьте участников с возрастом, ростом, весом и фото, задайте расписание и отдельную программу группы: повторения, вес и время. Абонемент от 1 до 12 тренировок и оплата ведутся у каждого участника в его карточке.'],
   ['Анкета клиента', 'Чтобы не заполнять всё самому, нажмите «Отправить анкету клиенту». Клиент заполнит анкету по ссылке, а ответы придут вам в Telegram. Нажмите «Принять анкету», и данные попадут в карточку.'],
   ['Карточка клиента', 'Три раздела: «Данные», «Тренировки» и «Питание». В «Тренировках» составьте план на неделю по дням: выберите день, напишите, что тренируем, и добавьте упражнения из библиотеки. Для кардио вместо веса и повторений указываются скорость, наклон, сложность и время. В «Питании» есть рекомендация по цели клиента и база продуктов.'],
   ['Библиотека упражнений', 'Профиль, затем «Библиотека упражнений». У каждого упражнения есть картинки техники, мышц, типичные ошибки и риски. Можно добавить своё упражнение и свою фотографию.'],
@@ -9103,10 +10113,11 @@ var TOUR = [
   ['schedule', '#view-btn', 'Вид графика', 'Эта кнопка переключает вид: месяц, день или неделя.'],
   ['schedule', '#cal-card', 'Календарь', 'Выберите день в календаре, чтобы увидеть занятия на эту дату. Стрелки сверху листают месяцы.'],
   ['schedule', '#day-block', 'Занятия дня', 'Здесь список занятий выбранного дня. Нажмите на занятие, чтобы отметить его проведённым или отменённым.'],
-  ['schedule', '#tab-schedule .add-btn', 'Добавить занятие', 'Записывает клиента на выбранный день вручную. Занятия по абонементу попадают в график сами.'],
+  ['schedule', '#tab-schedule .add-btn', 'Добавить занятие', 'Записывает клиента или целую группу на выбранный день. В групповом занятии отмечайте каждого: пришёл, не пришёл или приболел.'],
   ['clients', '#tab-clients .add-btn', 'Добавить клиента', 'Начните отсюда. Сейчас покажу, что есть в карточке нового клиента.'],
   ['clients', '#tab-clients .big-dark', 'Анкеты', 'Отправьте клиенту ссылку на анкету. Он заполнит её сам, а ответы придут вам в Telegram. Здесь же вы принимаете анкеты.'],
-  ['clients', '#tab-clients .seg', 'Фильтр клиентов', 'Переключатель между общим списком и действующими клиентами.'],
+  ['clients', '#cl-mode', 'Клиенты и группы', 'Здесь переключатель: личные клиенты или группы, например по боксу.'],
+  ['clients', '#clients-block .seg', 'Фильтр клиентов', 'Все клиенты, действующие (есть неиспользованные тренировки) и закончились (абонемент использован). Проведите по клиенту влево: появятся кнопки «Изменить» и «Удалить».'],
   ['clients', '#clients-list', 'Список клиентов', 'Нажмите на клиента, чтобы открыть его карточку: данные, тренировки и питание.'],
   ['form', '#form-anketa-card', 'Новый клиент: анкета', 'Можно отправить клиенту анкету, чтобы он сам заполнил свои данные.'],
   ['form', '#form-plan-card', 'Новый клиент: абонемент', 'Количество тренировок, стоимость и оплата: оплачено или ожидает.'],
