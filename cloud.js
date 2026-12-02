@@ -221,7 +221,7 @@ const fitCoachCloud = (() => {
 
   async function pushTest() {
     if (!workspace || !client) throw new Error("Войдите в аккаунт.");
-    const { data, error } = await client.functions.invoke("send-reminders", { body: { test: true } });
+    const { data, error } = await client.functions.invoke("swift-handler", { body: { test: true } });
     if (error) return false;
     return Boolean(data?.ok);
   }
