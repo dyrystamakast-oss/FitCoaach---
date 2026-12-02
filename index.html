@@ -4735,8 +4735,11 @@ function ptShowMain() {
 
 function ptLogin() {
   var err = document.getElementById('pt-login-err');
-  var m = /FCC:([A-Za-z0-9_-]+)/.exec(document.getElementById('pt-code').value);
-  if (!m) { err.innerHTML = 'Не нашёл код кабинета. Вставьте сообщение от тренера целиком'; return; }
+  var pasted = document.getElementById('pt-code').value;
+  var tk = /#me=([A-Za-z0-9_-]{20,})/.exec(pasted) || /startapp=me_([A-Za-z0-9_-]{20,})/.exec(pasted);
+  if (tk) { ptTokenLogin(tk[1], null); return; }
+  var m = /FCC:([A-Za-z0-9_-]+)/.exec(pasted);
+  if (!m) { err.innerHTML = 'Не нашёл ссылку или код кабинета. Нажмите на ссылку из сообщения тренера или вставьте сообщение целиком'; return; }
   var o = openSealed(m[1]);
   if (!o || o.v !== 1 || !o.n) { err.innerHTML = 'Код повреждён или был изменён. Попросите тренера отправить его ещё раз'; return; }
   me = buildMe(o, null);
