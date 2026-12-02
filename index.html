@@ -9645,17 +9645,17 @@ setTimeout(notifTick, 2000);
 
 /* ---------- Push-уведомления на телефоне ---------- */
 
-var PUSH_PUBLIC_KEY = '';
+var PUSH_PUBLIC_KEY = 'BEDaaboENoZ9Xkqv73_8s70QF8aUA057M8kvCPfAu0k-Ytc1UwyWABM862ivPQEVBVJbpQDBm3wgpk4C1IKBQ6E';
 
-var PUSH_PREF_LIST = [
-  ['before', 'За время до занятия (выбрано выше)'],
+var PUSH_PREF_LIST = 
+  '[before', 'За время до занятия (выбрано выше)'],
   ['start', 'В начале занятия'],
-  ['unmarked', 'Не отмечен результат занятия'],
-  ['unfilled', 'Не заполнена тренировка (упражнения)'],
+  ['unmarked', 'Не отмечен результат зан[]'],
+  ['unfilled', 'Не заполнена тренировка (упражнения)]';
+],
   ['renew', 'Пора продлить абонемент'],
   ['unpaid', 'Не оплачено, просрочка']
-];
-
+]
 function pushPrefs() {
   var p = {};
   try { p = JSON.parse(localStorage.getItem('fitcoach_push_prefs') || '{}'); } catch (e) { p = {}; }
