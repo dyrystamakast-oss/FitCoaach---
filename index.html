@@ -829,7 +829,16 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
       <div class="row-sub" style="font-size:15px;line-height:1.45;white-space:normal;">Около 3900 структур. Вращение, приближение, поиск по названию, слои тела с прозрачностью, разрез, режим «книга», тест на знание анатомии. Есть мужская и женская модель. Названия на русском.</div>
     </div>
     <button class="big-btn big-green" onclick="openAtlas3d()">Открыть 3D-атлас</button>
-    <div class="row-sub" style="font-size:12px;white-space:normal;">Откроется в браузере, нужен интернет. Модели: Z-Anatomy на основе BodyParts3D (DBCLS), лицензия CC BY-SA 4.0. Учебная модель, не для диагностики.</div>
+    <div class="row-sub" style="font-size:12px;white-space:normal;">Откроется внутри приложения, нужен интернет. Первая загрузка модели занимает некоторое время. Модели: Z-Anatomy на основе BodyParts3D (DBCLS), лицензия CC BY-SA 4.0. Учебная модель, не для диагностики.</div>
+  </div>
+
+  <div id="atlas-view" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:900;background:#0b0c0f;">
+    <div style="position:absolute;left:0;right:0;top:0;height:calc(52px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);background:#0b0c0f;display:flex;align-items:center;gap:8px;padding-left:10px;padding-right:12px;box-sizing:border-box;">
+      <button onclick="closeAtlas()" style="display:flex;align-items:center;gap:6px;height:38px;padding:0 14px 0 8px;border-radius:19px;border:1px solid #2a2e36;background:#171a20;color:#f4f6f8;font-size:15px;font-weight:700;"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Назад</button>
+      <div style="color:#f4f6f8;font-weight:700;font-size:16px;">Анатомия 3D</div>
+    </div>
+    <div id="atlas-msg" style="position:absolute;left:0;right:0;top:50%;text-align:center;color:#9aa2ad;font-size:14px;padding:0 24px;">Загрузка атласа…</div>
+    <iframe id="atlas-frame" title="3D-атлас" style="position:absolute;left:0;right:0;bottom:0;top:calc(52px + env(safe-area-inset-top,0px));width:100%;height:calc(100% - 52px - env(safe-area-inset-top,0px));border:0;background:transparent;" allow="fullscreen"></iframe>
   </div>
 
   <div id="tour">
@@ -10897,8 +10906,24 @@ function atlLoadReal() {
   f.srcdoc = decodeURIComponent(escape(atob(ATL_REAL_B64)));
 }
 
+var atlasLoaded = false;
+
 function openAtlas3d() {
-  window.open('https://claude.ai/artifact/BN32tRtRAXGQuicn5HRqm2', '_blank');
+  var v = document.getElementById('atlas-view');
+  var f = document.getElementById('atlas-frame');
+  v.style.display = 'block';
+  document.body.style.overflow = 'hidden';
+  if (!atlasLoaded) {
+    atlasLoaded = true;
+    document.getElementById('atlas-msg').style.display = 'block';
+    f.onload = function () { document.getElementById('atlas-msg').style.display = 'none'; };
+    f.src = 'atlas/index.html';
+  }
+}
+
+function closeAtlas() {
+  document.getElementById('atlas-view').style.display = 'none';
+  document.body.style.overflow = '';
 }
 
 var GUIDE_TRAINER = [
@@ -10973,7 +10998,7 @@ var TOUR = [
   ['form', '#f-ava|card', 'Новый клиент: данные', 'Имя, контакты и другие данные клиента.'],
   ['form', '#meas-hint|card', 'Новый клиент: замеры и фото', 'Вес, замеры и фотографии. Так вы будете видеть прогресс.'],
   ['form', '#view-form button[onclick="saveForm()"]', 'Сохранить клиента', 'Когда всё заполнено, нажмите «Сохранить». Карточка клиента появится в списке.'],
-  ['anatomy', '#tab-anatomy .big-btn', 'Анатомия', 'Подробный 3D-атлас человека: мышцы, кости, сосуды и нервы. Открывается в браузере, нужен интернет.'],
+  ['anatomy', '#tab-anatomy .big-btn', 'Анатомия', 'Подробный 3D-атлас человека: мышцы, кости, сосуды и нервы. Открывается внутри приложения, нужен интернет.'],
   ['profile', '#tab-profile .card', 'Профиль', 'Ваши данные и статистика: клиенты, тренировки, проведённые и отменённые занятия.'],
   ['profile', 'button[onclick="openPayments()"]', 'Оплаты', 'Деньги по клиентам, дням и месяцам.'],
   ['profile', 'button[onclick="openLibrary(\'profile\')"]', 'Библиотека упражнений', 'Упражнения с картинками техники, мышц, типичных ошибок и рисков. Можно добавить своё упражнение с фото.'],
