@@ -679,7 +679,7 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
       </div>
       <div class="sec-title" id="pf-list-title">Записи за день</div>
       <div id="pf-list"></div>
-      <button class="add-btn" onclick="ptOpenSend()">Отправить тренеру</button>
+      <button class="add-btn" id="pf-send-btn" onclick="ptOpenSend()">Отправить тренеру</button>
     </div>
 
     <div id="pt-send" class="wrap" style="display:none;">
@@ -5091,6 +5091,7 @@ function ptSaveMeal() {
   var saved = saveMeStore();
   ptResetForm();
   ptRenderFood();
+  if (ptAuto()) { ptSyncSoon(800); }
   if (!saved) {
     document.getElementById('pf-err').innerHTML = 'Запись добавлена, но не сохранилась на устройстве (нет места или хранилище недоступно). Не закрывайте страницу и отправьте запись тренеру.';
   }
@@ -5136,6 +5137,7 @@ function ptDeleteMeal(uid) {
 
 function ptRenderFood() {
   var date = document.getElementById('pt-date').value;
+  document.getElementById('pf-send-btn').style.display = ptAuto() ? 'none' : 'block';
   if (date === '') { date = todayKey(); document.getElementById('pt-date').value = date; }
   var nut = me.nut;
   document.getElementById('pf-norm').innerHTML = nut ?
