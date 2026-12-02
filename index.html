@@ -536,7 +536,8 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
     <div id="fitcoach-role-actions">
       <button class="big-btn big-green" onclick="chooseRole('trainer')">Я ТРЕНЕР</button>
       <button class="big-btn big-dark" onclick="chooseRole('client')">Я КЛИЕНТ</button>
-      <button class="big-btn big-dark" id="role-mail-btn" style="display:none;margin-top:10px;" onclick="fitCoachWebAuth.open()">Войти по почте</button>
+      <button class="big-btn big-dark" id="role-mail-btn" style="display:none;margin-top:10px;" onclick="openMailLogin()">Войти по почте</button>
+      <div class="row-sub" id="role-mail-msg" style="color:var(--danger);margin-top:8px;"></div>
     </div>
     <form id="web-auth" hidden>
       <label class="label" for="web-auth-email">Электронная почта</label>
@@ -9788,6 +9789,19 @@ async function pushTest() {
 
 
 /* ---------- Настройки приложения ---------- */
+
+function openMailLogin() {
+  var m = document.getElementById('role-mail-msg');
+  m.innerHTML = '';
+  try {
+    if (typeof fitCoachWebAuth === 'undefined' || !fitCoachWebAuth.open) { m.innerHTML = 'Не загрузился файл web-auth.js. Проверьте, что он лежит рядом с index.html.'; return; }
+    fitCoachWebAuth.open();
+    var f = document.getElementById('web-auth');
+    if (f && f.hidden) { m.innerHTML = 'Форма входа не открылась. Обновите страницу и попробуйте ещё раз.'; }
+  } catch (e) {
+    m.innerHTML = 'Ошибка: ' + (e && e.message ? e.message : e);
+  }
+}
 
 function cloudStateText() {
   var el = document.getElementById('db-cloud-state');
