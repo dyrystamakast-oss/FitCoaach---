@@ -1,14 +1,16 @@
 {
   "name": "FitCoach",
   "short_name": "FitCoach",
-  "start_url": "./index.html",
+  "description": "Приложение тренера: клиенты, график, группы, оплаты",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#F5F8F2",
-  "theme_color": "#F4FAEF",
+  "theme_color": "#1B7F46",
+  "lang": "ru",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }
