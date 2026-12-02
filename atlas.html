@@ -1,0 +1,953 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<title>Анатомический атлас 3D</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Unbounded:wght@500;700&family=PT+Serif:ital@1&display=swap">
+<style>
+/* Тёмный интерфейс в духе фитнес-приложений: крупные карточки, пилюли, акцентный лайм, нижняя навигация на телефоне */
+:root{
+  --bg:#0b0c0f; --stage:#0b0c0f; --panel:#15171cf2; --panel2:#1d2027; --line:#272b33; --fg:#f4f6f8; --muted:#9aa2ad;
+  --accent:#c6f432; --on-accent:#10130a; --accent-soft:#c6f43222; --ok:#7ee08a; --bad:#ff7a6e;
+  --r:18px;
+  --f-display:"Unbounded","Golos Text",system-ui,sans-serif;
+  --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-latin:"PT Serif",Georgia,"Times New Roman",serif;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#0b0c0f}}
+:root[data-theme="dark"]{--bg:#0b0c0f}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;overflow:hidden;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{position:relative;height:100%;display:grid;grid-template-columns:340px 1fr}
+
+/* ---------- Боковая панель ---------- */
+aside{position:relative;z-index:4;display:flex;flex-direction:column;min-height:0;background:#111317;border-right:1px solid var(--line)}
+.brand{position:relative;padding:22px 20px 14px;padding-left:max(20px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px}
+.brand h1{margin:0;font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.01em;line-height:1.15;text-wrap:balance}
+.brand h1 span{color:var(--accent)}
+.brand p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+.scroll{overflow:auto;min-height:0;flex:1;padding:6px 16px 24px;padding-left:max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600}
+.systems{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.sys{display:grid;grid-template-columns:auto 10px 1fr 76px;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--panel2);border:1px solid transparent}
+.sys:hover{border-color:var(--line)}
+.sys input[type=checkbox]{appearance:none;width:22px;height:22px;border-radius:7px;border:1.5px solid #4a505b;margin:0;display:grid;place-items:center;cursor:pointer;background:transparent}
+.sys input[type=checkbox]:checked{background:var(--accent);border-color:var(--accent)}
+.sys input[type=checkbox]:checked::after{content:"";width:10px;height:6px;border:2.5px solid var(--on-accent);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.sw{width:10px;height:10px;border-radius:50%;flex:none}
+.sys label{cursor:pointer;font-weight:600;line-height:1.25}
+.sys label small{display:block;color:var(--muted);font-weight:400;font-size:12px}
+.sys input[type=range]{width:76px}
+input[type=range]{accent-color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);line-height:1.5;margin:8px 2px 0}
+.search{width:100%;padding:12px 14px 12px 40px;border:1px solid var(--line);border-radius:14px;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%239aa2ad' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6'/%3E%3Cpath d='m13 13 4 4'/%3E%3C/svg%3E") no-repeat 14px 50%}
+.search::placeholder{color:#6f7782}
+.search:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.parts{display:flex;flex-wrap:wrap;gap:6px}
+.parts button{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:7px 12px;font-weight:600;font-size:13px}
+.parts button:hover{border-color:#3a3f49}
+.parts button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.reshead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 2px 2px;font-size:12px;color:var(--muted)}
+.reshead button{border:0;background:none;color:var(--accent);font-weight:700;font-size:12.5px;padding:4px 6px}
+.tree{display:flex;flex-direction:column;font-size:14px}
+.tree ul{list-style:none;margin:0;padding:0 0 0 14px}
+.tree>ul{padding-left:0}
+.row{display:flex;align-items:center;gap:2px}
+.tw{width:24px;height:30px;border:0;background:none;color:var(--muted);flex:none;border-radius:8px;font-size:11px}
+.tw:hover{background:var(--accent-soft)}
+.tw.leaf{visibility:hidden}
+.nm{flex:1;min-width:0;text-align:left;border:0;background:none;padding:6px 8px;border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm:hover{background:var(--panel2)}
+.nm.on{background:var(--accent);color:var(--on-accent);font-weight:600}
+.nm.off{opacity:.4;text-decoration:line-through}
+.nm i{font-family:var(--f-latin);opacity:.65;font-size:12.5px}
+.res{display:flex;flex-direction:column;gap:2px}
+.res button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;padding:8px 10px;border-radius:12px}
+.res button:hover{background:var(--panel2)}
+.res button span:last-child{font-family:var(--f-latin);font-style:italic;font-size:12px;color:var(--muted)}
+.credit{font-size:11.5px;color:#7b838e;line-height:1.5;margin:0}
+.credit a{color:inherit}
+
+/* ---------- Сцена ---------- */
+.stage{position:relative;min-width:0;overflow:hidden;background:radial-gradient(110% 85% at 50% 42%,#1b1d22,#08090b)}
+.stage.book{background:radial-gradient(110% 85% at 50% 42%,#141414,#000)}
+canvas#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#gl.hover{cursor:pointer}
+.glass{background:#15171cd9;border:1px solid #ffffff12;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+
+.topbar{position:absolute;z-index:3;top:14px;left:16px;right:16px;display:flex;align-items:center;gap:10px;pointer-events:none;padding-right:env(safe-area-inset-right,0px)}
+.topbar>*{pointer-events:auto}
+.topbar .grow{flex:1}
+.searchbtn{display:none}
+.mbrand{display:none;font-family:var(--f-display);font-weight:700;font-size:16px;letter-spacing:-.01em}
+.mbrand span{color:var(--accent)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;border:1px solid #ffffff14;background:#15171cd9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);padding:9px 16px;border-radius:999px;font-weight:600;white-space:nowrap}
+.chips button:hover{border-color:#ffffff30}
+.chips button.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.seg{display:flex;border-radius:999px;padding:4px;gap:2px}
+.seg button{border:0;background:none;padding:7px 14px;border-radius:999px;font-weight:600;white-space:nowrap;color:var(--muted)}
+.seg button:hover{color:var(--fg)}
+.seg button.on{background:#ffffff;color:#0b0c0f}
+.btn{border:1px solid var(--line);background:var(--panel2);padding:9px 14px;border-radius:999px;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:8px;justify-content:center}
+.btn:hover{border-color:#3a3f49}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn svg,.tab svg,.icon svg{width:18px;height:18px;flex:none}
+.icon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;border:1px solid #ffffff14;background:#15171cd9;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.icon.on{background:var(--accent);color:var(--on-accent)}
+
+.backbtn{position:absolute;z-index:4;left:16px;top:72px;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border-radius:999px;font-weight:700;border:1px solid #ffffff1f;color:var(--fg);box-shadow:0 8px 24px #0007}
+.backbtn svg{width:20px;height:20px}
+.backbtn:hover{border-color:#ffffff40}
+.viewdock{position:absolute;z-index:3;left:20px;bottom:20px}
+
+/* Настройки */
+.settings{position:absolute;z-index:5;top:66px;right:16px;width:320px;max-width:calc(100% - 32px);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px;box-shadow:0 20px 50px #0008}
+.settings h3{margin:0;font-family:var(--f-display);font-weight:500;font-size:15px}
+.srow{display:flex;flex-direction:column;gap:8px}
+.srow .seg{background:var(--panel2);border:1px solid var(--line)}
+.srow .seg button{flex:1}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:12px 14px;font-weight:600;text-align:left}
+.toggle small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+.toggle .val{color:var(--accent);font-weight:600;white-space:nowrap}
+.clip{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);background:var(--panel2);border-radius:14px;padding:12px 14px}
+.clip select{border:1px solid var(--line);background:#111317;border-radius:10px;padding:8px 10px}
+.clip input{width:100%}
+.scrim{position:absolute;inset:0;z-index:4;background:#0006}
+
+/* Карточка структуры */
+.card{position:absolute;z-index:3;bottom:20px;right:max(20px,env(safe-area-inset-right,0px));width:360px;max-width:calc(100% - 40px);max-height:calc(100% - 110px);overflow:auto;border-radius:22px;padding:20px 20px 16px;box-shadow:0 20px 50px #0009;display:flex;flex-direction:column;gap:10px}
+.card .grab{display:none}
+.card .sysname{display:inline-flex;align-self:flex-start;align-items:center;gap:7px;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--accent);background:var(--accent-soft);padding:5px 10px;border-radius:999px}
+.card h2{margin:2px 0 0;font-family:var(--f-display);font-weight:600;font-size:21px;line-height:1.2;letter-spacing:-.01em;text-wrap:balance;padding-right:28px}
+.card .lat{font-family:var(--f-latin);font-style:italic;color:#d9e7a6;font-size:15px}
+.card .en{color:var(--muted);font-size:12.5px;margin-top:-6px}
+.card p{margin:0;line-height:1.55;color:#d7dbe0}
+.att{display:flex;flex-direction:column;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.attrow{display:grid;grid-template-columns:12px auto 1fr;gap:8px;align-items:baseline;font-size:13px;line-height:1.4}
+.attrow b{font-weight:700;white-space:nowrap}
+.attrow span:last-child{color:#d7dbe0}
+.dot{width:10px;height:10px;border-radius:50%;align-self:center}
+.dot.o{background:#ff6b3d} .dot.i{background:#38b6ff}
+.crumbs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;font-size:12px;padding-bottom:2px}
+.crumbs::-webkit-scrollbar{display:none}
+.crumbs button{flex:none;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:5px 11px;color:var(--muted);white-space:nowrap}
+.crumbs button:hover{color:var(--fg)}
+.card .acts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.card .acts .btn{padding:10px 8px;font-size:13px}
+.card .acts .btn:first-child{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.close{position:absolute;top:12px;right:12px;border:0;background:var(--panel2);width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1;color:var(--muted);display:grid;place-items:center}
+.close:hover{color:var(--fg)}
+
+.tag{position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,calc(-100% - 10px));background:#fff;color:#0b0c0f;padding:5px 11px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap}
+.tag::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#fff}
+.quiz{position:absolute;z-index:3;left:50%;top:74px;transform:translateX(-50%);border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;gap:12px;max-width:calc(100% - 32px)}
+.quiz b{font-family:var(--f-display);font-weight:600}
+.quiz .score{font-variant-numeric:tabular-nums;color:var(--accent);font-weight:700;white-space:nowrap}
+.quiz.ok{border-color:var(--ok)} .quiz.bad{border-color:var(--bad)}
+.quiz .msg{font-size:12.5px}
+.quiz.ok .msg{color:var(--ok)} .quiz.bad .msg{color:var(--bad)}
+.foot{position:absolute;z-index:1;left:max(20px,env(safe-area-inset-left,0px));bottom:14px;color:#6f7782;font-size:11px;line-height:1.5;max-width:calc(50% - 160px)}
+.foot a{color:inherit}
+.loading{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:var(--r);padding:18px 22px;min-width:260px;display:flex;flex-direction:column;gap:10px;text-align:center;font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+.tabbar{display:none}
+#sideClose{display:none}
+.foot{display:none}
+
+/* ---------- Телефон ---------- */
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  aside{position:absolute;left:0;right:0;bottom:0;height:78%;border-right:0;border-top:1px solid var(--line);border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .28s ease;padding-bottom:env(safe-area-inset-bottom,0px);z-index:6;box-shadow:0 -20px 50px #0009}
+  aside::before{content:"";position:absolute;top:8px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:2px;background:#3a3f49}
+  aside.open{transform:none}
+  #sideClose{display:grid}
+  .brand{padding-top:24px}
+  .topbar{top:10px;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));flex-wrap:wrap;gap:8px}
+  .mbrand{display:block}
+  .searchbtn{display:grid;width:38px;height:38px}
+  .topbar .desk{display:none}
+  .chips{order:5;width:100%;margin:0 -12px;padding:2px 12px;width:calc(100% + 24px)}
+  .chips button{padding:8px 14px}
+  .seg button{padding:6px 11px}
+  .viewdock{display:none}
+  .backbtn{top:108px;left:12px}
+  .settings{top:auto;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:12px;right:12px;width:auto;max-width:none;max-height:70%;overflow:auto}
+  .card{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(78px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;max-height:48%;padding:14px 16px 14px;gap:8px;border-radius:22px}
+  .card .grab{display:block;width:36px;height:4px;border-radius:2px;background:#3a3f49;margin:-4px auto 2px}
+  .card h2{font-size:18px}
+  .card p{font-size:13.5px}
+  .card .acts .btn{padding:9px 6px}
+  .quiz{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;justify-content:space-between}
+  .tabbar{display:grid;grid-template-columns:repeat(4,1fr);position:absolute;z-index:5;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));border-radius:22px;padding:6px}
+  .tab{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:16px;color:var(--muted);font-size:11px;font-weight:600}
+  .tab svg{width:22px;height:22px}
+  .tab.on{color:var(--on-accent);background:var(--accent)}
+  .foot{display:none}
+}
+@media (prefers-reduced-motion:reduce){aside{transition:none}.bar i{transition:none}}
+</style>
+
+<div class="app">
+  <aside id="side" aria-label="Системы и структуры">
+    <div class="brand">
+      <h1>Анатомия <span>3D</span></h1>
+      <p id="subTxt">Модель тела взрослого мужчины, около 3900 структур. Вращайте, приближайте и нажимайте на структуры.</p>
+      <button class="close" id="sideClose" aria-label="Закрыть панель">×</button>
+    </div>
+    <div class="scroll">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <input class="search" id="q" type="search" placeholder="Поиск: грудная мышца, бедро, бицепс…" autocomplete="off">
+        <div class="parts" id="parts"></div>
+        <div class="res" id="res" hidden></div>
+      </div>
+      <div>
+        <div class="label">Слои тела</div>
+        <div class="systems" id="systems"></div>
+        <p class="hint">Ползунок меняет прозрачность слоя. Сквозь полупрозрачный слой можно нажимать на то, что глубже.</p>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="label">Все структуры</div>
+        <div class="tree" id="tree"></div>
+      </div>
+      <p class="credit">Модели: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> на основе BodyParts3D (© The Database Center for Life Science), лицензия <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Учебная модель, не для диагностики.</p>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+    <canvas id="gl" aria-label="3D модель тела человека"></canvas>
+    <div class="loading glass" id="loading"><span id="loadText">Загрузка модели…</span><div class="bar"><i id="loadBar"></i></div></div>
+
+    <div class="topbar">
+      <div class="mbrand">Анатомия <span>3D</span></div>
+      <div class="chips" role="group" aria-label="Режим" id="presets">
+        <button data-preset="muscles" class="on">Мышцы</button>
+        <button data-preset="bones">Кости</button>
+        <button data-preset="vessels">Сосуды</button>
+        <button data-preset="nerves">Нервы</button>
+        <button data-preset="all">Всё</button>
+      </div>
+      <div class="grow"></div>
+      <button class="icon searchbtn" id="searchBtn" aria-label="Поиск"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+      <div class="seg glass" role="group" aria-label="Пол" id="sexSeg">
+        <button data-sex="m">Муж</button>
+        <button data-sex="f">Жен</button>
+      </div>
+      <button class="btn primary desk" id="quizBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Тест</button>
+      <button class="icon desk" id="setBtn" aria-label="Настройки" title="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    </div>
+
+    <button class="backbtn glass" id="backBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Назад</button>
+    <div class="viewdock">
+      <div class="seg glass" role="group" aria-label="Вид">
+        <button data-view="front" class="on">Спереди</button>
+        <button data-view="side">Сбоку</button>
+        <button data-view="back">Сзади</button>
+      </div>
+    </div>
+
+    <div class="scrim" id="scrim" hidden></div>
+    <div class="settings glass" id="settings" hidden>
+      <h3>Настройки</h3>
+      <div class="srow">
+        <div class="label">Вид</div>
+        <div class="seg" role="group" aria-label="Вид">
+          <button data-view="front" class="on">Спереди</button>
+          <button data-view="side">Сбоку</button>
+          <button data-view="back">Сзади</button>
+        </div>
+      </div>
+      <div class="clip">
+        <div class="label">Разрез</div>
+        <select id="clipMode" aria-label="Плоскость разреза">
+          <option value="none">нет</option>
+          <option value="coronal">фронтальный</option>
+          <option value="sagittal">сагиттальный</option>
+          <option value="axial">горизонтальный</option>
+        </select>
+        <input type="range" id="clipPos" min="0" max="100" value="50" aria-label="Положение разреза" disabled>
+      </div>
+      <button class="toggle" id="styleBtn" title="Стиль отображения">Стиль: книга</button>
+      <button class="toggle" id="qualBtn" title="Мягкие тени и сглаживание. На слабых устройствах выберите «быстрое».">Качество: высокое</button>
+      <button class="btn" id="showAll"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Сбросить и показать всё</button>
+    </div>
+
+    <div class="tag" id="tag" hidden></div>
+    <div class="quiz glass" id="quiz" hidden>
+      <div><div class="label">Найдите на модели</div><b id="quizTarget">—</b><div class="msg" id="quizMsg"></div></div>
+      <span class="score" id="quizScore">0 / 0</span>
+      <button class="btn" id="quizSkip">Пропустить</button>
+      <button class="btn" id="quizEnd">Выйти</button>
+    </div>
+    <div class="card glass" id="card" hidden>
+      <div class="grab"></div>
+      <button class="close" id="cardClose" aria-label="Закрыть">×</button>
+      <div class="sysname"><span class="sw" id="cardSw"></span><span id="cardSys"></span></div>
+      <h2 id="cardName"></h2>
+      <div class="lat" id="cardLat"></div>
+      <div class="en" id="cardEn"></div>
+      <p id="cardDesc" hidden></p>
+      <div class="att" id="cardAtt" hidden></div>
+      <div class="crumbs" id="crumbs"></div>
+      <div class="acts">
+        <button class="btn" id="actFocus">Приблизить</button>
+        <button class="btn" id="actHide">Скрыть</button>
+        <button class="btn" id="actIso">Только её</button>
+      </div>
+    </div>
+    <div class="foot">Модели: <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> на основе BodyParts3D (© The Database Center for Life Science), лицензия <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" target="_blank" rel="noopener">CC BY-SA 4.0</a>. Учебная модель, не для диагностики.</div>
+
+    <nav class="tabbar glass" aria-label="Навигация">
+      <button class="tab" id="menuBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/></svg>Слои</button>
+      <button class="tab" id="tabView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 1-15.5 6.2"/><path d="M3 12A9 9 0 0 1 18.5 5.8"/><path d="M18 2v4h-4M6 22v-4h4"/></svg><span id="tabViewTxt">Спереди</span></button>
+      <button class="tab" id="tabQuiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z"/></svg>Тест</button>
+      <button class="tab" id="tabSet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Настройки</button>
+    </nav>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/Pass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/math/SimplexNoise.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/shaders/SSAOShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/postprocessing/SSAOPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+(async function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const SYSRU={
+  skeletal:['Скелет','кости, зубы, хрящи'], muscular:['Мышцы','мышцы и фасции'], joints:['Суставы и связки',''],
+  cardiovascular:['Сердце и сосуды','артерии и вены'], visceral:['Внутренние органы','дыхание, пищеварение, почки'],
+  nervous:['Нервная система','мозг, нервы, органы чувств'], lymphoid:['Лимфатическая система',''],
+  regions:['Кожа','поверхность тела'], insertions:['Места прикрепления мышц','']
+};
+const DEF = {skeletal:[1,100], muscular:[1,100], cardiovascular:[0,100], visceral:[0,100], nervous:[0,100], regions:[0,35], joints:[0,100], lymphoid:[0,100], insertions:[0,100]};
+let ORDER=['skeletal','muscular','visceral','cardiovascular','nervous','lymphoid','joints','regions','insertions'];
+
+/* ---------- Данные ---------- */
+let IDX, RU={}, DESC={}, ATT={}; fetch('attach.json').then(r=>r.ok?r.json():{}).then(j=>{ ATT=j; }).catch(()=>{});
+let SEX='m'; try{ if(localStorage.getItem('atlas-sex')==='f') SEX='f'; }catch(e){}
+if(location.hash==='#f') SEX='f'; else if(location.hash==='#m') SEX='m';
+document.querySelectorAll('[data-sex]').forEach(b=>{ b.classList.toggle('on',b.dataset.sex===SEX);
+  b.addEventListener('click',()=>{ if(b.dataset.sex===SEX) return; try{ localStorage.setItem('atlas-sex',b.dataset.sex); }catch(e){}
+    try{ history.replaceState(null,'','#'+b.dataset.sex); }catch(e){ location.hash=b.dataset.sex; } location.reload(); }); });
+if(SEX==='f'){ $('subTxt').textContent='Модель тела взрослой женщины: та же детальная анатомия, что у мужской (около 4000 структур), в женских пропорциях. Вращайте, приближайте и нажимайте на структуры.'; document.querySelectorAll('.credit,.foot').forEach(el=>el.innerHTML='Женская модель: анатомия <a href="https://github.com/Z-Anatomy/Models-of-human-anatomy" target="_blank" rel="noopener">Z-Anatomy</a> на основе BodyParts3D (© The Database Center for Life Science), лицензия <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ru" target="_blank" rel="noopener">CC BY-SA 4.0</a>, приведена к женским пропорциям по модели <a href="https://github.com/MervinR07/open-anatomy-3d" target="_blank" rel="noopener">open-anatomy-3d</a> (CC BY 4.0, тело MakeHuman, органы HuBMAP); оттуда же кожа и женские органы. Учебная модель, не для диагностики.'); }
+try{
+  const [a,b,c]=await Promise.all([fetch(SEX==='f'?'index-f.json':'index.json').then(r=>r.json()), fetch('ru.json').then(r=>r.ok?r.json():{}).catch(()=>({})), fetch('desc.json').then(r=>r.ok?r.json():{}).catch(()=>({}))]);
+  IDX=a; RU=b; DESC=c; if(IDX.ru) RU=Object.assign({},RU,IDX.ru); if(IDX.desc) DESC=Object.assign({},DESC,IDX.desc);
+  ORDER=ORDER.filter(k=>(IDX.files[k]||[]).length);
+}catch(e){ $('loadText').textContent='Не удалось загрузить данные модели. Обновите страницу.'; return; }
+const sysIds=IDX.systems.map(s=>s.id);
+// узлы: [id, parent, sys, side, la, en, meshes, optional]
+const N=IDX.st.map((s,i)=>({i,id:s[0],p:s[1],sys:sysIds[s[2]],side:s[3],la:s[4],en:s[5],meshes:s[6],opt:s[7],kids:[]}));
+N.forEach(n=>{ if(n.p>=0) N[n.p].kids.push(n.i); });
+const meshNode=new Int32Array(IDX.meshCount+1).fill(-1);
+N.forEach(n=>n.meshes.forEach(m=>meshNode[m]=n.i));
+function enBase(en){ return en.replace(/\s*\(attachments\)$/,'').replace(/^\((.*)\)$/,'$1'); }
+function ruName(n){
+  if(n.sys==='insertions' && n.p>=0 && /attachments/.test(n.en)){ const b=enBase(n.en); return RU[b]? 'Прикрепления: '+RU[b].toLowerCase() : null; }
+  return RU[n.en]||null;
+}
+function title(n){ return ruName(n) || n.la || n.en || n.id; }
+function sideTxt(n){ return n.side===1?'левая сторона':n.side===2?'правая сторона':''; }
+const desc=n=>DESC[n.en]||null;
+// меши, входящие в узел (с потомками)
+const nodeMeshes=new Map();
+function meshesOf(i){ if(nodeMeshes.has(i)) return nodeMeshes.get(i); const n=N[i]; let r=n.meshes.slice(); n.kids.forEach(k=>{ r=r.concat(meshesOf(k)); }); nodeMeshes.set(i,r); return r; }
+
+/* ---------- Сцена ---------- */
+const canvas=$('gl'), stage=$('stage');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.85;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(30,1,0.04,9);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.enableDamping=true; controls.dampingFactor=0.08; controls.minDistance=0.12; controls.maxDistance=7;
+controls.target.set(0,0.9,0.05);
+scene.add(new THREE.HemisphereLight(0xf4f7ff,0x2a1e1a,0.16));
+const kl=new THREE.DirectionalLight(0xfff6ee,1.35); kl.position.set(0.45,3.4,2.9); kl.target.position.set(0,0.85,0); scene.add(kl); scene.add(kl.target);
+// тени от основного света: карта теней пересчитывается только при изменении видимости
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false;
+kl.castShadow=true; kl.intensity=0.7; { const kl2=new THREE.DirectionalLight(0xfff6ee,0.25); kl2.position.copy(kl.position); kl2.target=kl.target; scene.add(kl2); } // часть света без теней: тени мягче, без резких пятен
+ kl.shadow.mapSize.set(2048,2048); kl.shadow.radius=6; kl.shadow.bias=-0.0015; kl.shadow.normalBias=0.002;
+Object.assign(kl.shadow.camera,{left:-1.05,right:1.05,top:1.15,bottom:-1.15,near:0.5,far:7}); kl.shadow.camera.updateProjectionMatrix();
+let shadowDirty=true; const dirtyShadow=()=>{ shadowDirty=true; };
+const rl=new THREE.DirectionalLight(0xc8e0ff,0.7); rl.position.set(-2,1.5,-2.5); scene.add(rl);
+const fl=new THREE.DirectionalLight(0xffe8d6,0.12); fl.position.set(-1.5,0.4,2); scene.add(fl);
+// окружение студийного света: мягкие блики и отражения
+try{ const pm=new THREE.PMREMGenerator(renderer); scene.environment=pm.fromScene(new THREE.RoomEnvironment(),0.04).texture; pm.dispose(); }catch(e){}
+// камера-зависимый свет, чтобы не было тёмной стороны
+const camLight=new THREE.DirectionalLight(0xffffff,0.08); camera.add(camLight); camLight.position.set(0,0,1);
+// «лепящий» свет от камеры сверху-сбоку: одна сторона каждой мышцы светлее, другая темнее — в любом ракурсе
+const modelLight=new THREE.DirectionalLight(0xfff3ea,1.3); camera.add(modelLight); modelLight.position.set(-0.9,0.9,0.75); modelLight.target.position.set(0,0,-1); camera.add(modelLight.target);
+// контровой свет по краям
+const rimLight=new THREE.DirectionalLight(0xe8f0ff,0.3); camera.add(rimLight); rimLight.position.set(0.8,0.4,-1); rimLight.target.position.set(0,0,0); camera.add(rimLight.target); scene.add(camera);
+
+const clipPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),0);
+// состояние мешей: R — скрыт, G — подсветка
+const ST=64; const stData=new Uint8Array(ST*ST*4); const stTex=new THREE.DataTexture(stData,ST,ST,THREE.RGBAFormat); stTex.needsUpdate=true;
+// приглушённая палитра: меньше насыщенности и чуть темнее
+const PALN=IDX.materials.length;
+const pal=IDX.materials.map((h,i)=>{ const k=IDX.matKinds[i]; const c=new THREE.Color(h), hsl={}; c.getHSL(hsl);
+  if(k==='muscle') c.setHSL(0.014, 0.52, 0.47+(hsl.l-0.5)*0.08);
+  else if(k==='bone'||k==='tooth') c.setHSL(0.1, 0.07, 0.52);
+  else if(k==='cartilage') c.setHSL(0.12, 0.08, 0.8);
+  else if(k==='tendon'||k==='fascia'||k==='ligament'||k==='insertion') c.setHSL(0.55, 0.06, 0.9);
+  else c.setHSL(hsl.h, hsl.s*0.55, hsl.l*0.82);
+  c.convertSRGBToLinear(); return new THREE.Vector4(c.r,c.g,c.b, k==='muscle'?1:(k==='tendon'||k==='fascia'||k==='ligament'||k==='insertion'?0.5:(k==='bone'||k==='tooth'?0.25:0))); });
+// ось волокон каждой мышцы (главная ось формы)
+const axData=new Uint8Array(ST*ST*4); Object.entries(IDX.axis||{}).forEach(([k,v])=>{ const i=+k*4; axData[i]=Math.round((v[0]*0.5+0.5)*255); axData[i+1]=Math.round((v[1]*0.5+0.5)*255); axData[i+2]=Math.round((v[2]*0.5+0.5)*255); axData[i+3]=255; });
+const axTex=new THREE.DataTexture(axData,ST,ST,THREE.RGBAFormat); axTex.needsUpdate=true;
+// центр каждого меша (для локальной системы координат волокон)
+const cenData=new Uint8Array(ST*ST*4); Object.entries(IDX.box||{}).forEach(([k,b])=>{ const i=+k*4; for(let a=0;a<3;a++){ const c=(b[a]+b[a+3])/2000; cenData[i+a]=Math.max(0,Math.min(255,Math.round((c-IDX.bmin[a])/(IDX.bmax[a]-IDX.bmin[a])*255))); } const ax=(IDX.axis||{})[k]||[0,1,0]; const hl=0.5*(Math.abs(ax[0])*(b[3]-b[0])+Math.abs(ax[1])*(b[4]-b[1])+Math.abs(ax[2])*(b[5]-b[2])); cenData[i+3]=Math.max(1,Math.min(255,Math.round(hl/2))); });
+const cenTex=new THREE.DataTexture(cenData,ST,ST,THREE.RGBAFormat); cenTex.needsUpdate=true;
+const U={uState:{value:stTex}, uAxis:{value:axTex}, uCen:{value:cenTex}, uBmin:{value:new THREE.Vector3().fromArray(IDX.bmin)}, uBsz:{value:new THREE.Vector3().fromArray(IDX.bmax).sub(new THREE.Vector3().fromArray(IDX.bmin))}, uPal:{value:pal}, uHiCol:{value:new THREE.Color(0x19c3d0).convertSRGBToLinear()}, uBook:{value:0}, uInfl:{value:1}};
+const VDECL=`attribute vec2 _id; uniform sampler2D uState; varying float vHi; varying float vAtt;
+  // небольшой сдвиг глубины на меш: совпадающие слои мышц не мерцают полосами
+  uniform vec4 uPal[${PALN}];
+  float zb(vec2 id){ float k=uPal[int(id.y+.5)].a; return fract(sin(id.x*12.9898)*43758.5453) + (k>0.4&&k<0.6 ? 4.0 : (k>0.2&&k<0.3 ? 7.0 : 0.0)); } // сухожилия чуть «за» мышцами: без рваных краёв
+  uniform sampler2D uAxis; uniform sampler2D uCen; uniform vec3 uBmin; uniform vec3 uBsz;
+  uniform float uInfl;
+  // «пышность»: брюшко мышцы чуть раздуто по нормали, к концам (сухожилиям) — меньше
+  vec3 inflateOf(vec2 id, vec3 tr, vec3 nrm){ if(uPal[int(id.y+.5)].a<0.9) return vec3(0.);
+    vec2 uv=vec2((mod(id.x,${ST}.)+.5)/${ST}., (floor(id.x/${ST}.)+.5)/${ST}.);
+    vec4 cc=texture2D(uCen,uv); vec3 ax=texture2D(uAxis,uv).xyz*2.-1.; float hl=max(cc.a*255.*0.002,0.004);
+    vec3 w=uBmin+tr*uBsz; float t=dot(w-(uBmin+cc.xyz*uBsz), normalize(ax+1e-4))/hl;
+    float belly=clamp(1.-t*t,0.,1.); float amt=clamp(hl*0.035,0.0005,0.005)*uInfl;
+    return normalize(nrm)*(pow(belly,0.8)*amt)/uBsz; }
+  vec4 stAt(float id){ return texture2D(uState, vec2((mod(id,${ST}.)+.5)/${ST}., (floor(id/${ST}.)+.5)/${ST}.)); }`;
+function displayMat(){
+  const m=new THREE.MeshStandardMaterial({roughness:0.6,metalness:0,envMapIntensity:0.15,transparent:true,clippingPlanes:[clipPlane],side:THREE.FrontSide});
+  m.onBeforeCompile=sh=>{
+    Object.assign(sh.uniforms,U);
+    sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += inflateOf(_id, transformed, normal);').replace('#include <common>','#include <common>\n'+VDECL+`\nattribute float _fa; varying vec3 vFib; varying vec3 vLoc; varying vec3 vPal; varying float vMus; varying vec3 vWPos; varying vec3 vAxis; varying float vVar;`)
+      .replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z += (zb(_id)>=4.0 ? (zb(_id)-3.0) : -zb(_id))*1.2e-4/max(gl_Position.w,0.05);  vec4 st=stAt(_id.x); vHi=st.g; vAtt=st.b; vec4 pc=uPal[int(_id.y+.5)]; vPal=pc.rgb; vVar=fract(sin(_id.x*12.9898+_id.y*3.7)*43758.5453); { vec3 n0=normalize(normal); vec3 rf=abs(n0.y)<0.9?vec3(0.,1.,0.):vec3(1.,0.,0.); vec3 t0=normalize(rf-n0*dot(rf,n0)); vec3 t1=cross(n0,t0); float an=(_fa+1.)*0.5*3.14159265; vFib=cos(an)*t0+sin(an)*t1; vec3 cc=uBmin+texture2D(uCen, vec2((mod(_id.x,'+ST+'.)+.5)/'+ST+'., (floor(_id.x/'+ST+'.)+.5)/'+ST+'.)).xyz*uBsz; vLoc=(modelMatrix*vec4(transformed,1.)).xyz-cc; } vMus=pc.a; vWPos=(modelMatrix*vec4(transformed,1.)).xyz; vAxis=texture2D(uAxis, vec2((mod(_id.x,'+ST+'.)+.5)/'+ST+'., (floor(_id.x/'+ST+'.)+.5)/'+ST+'.)).xyz*2.-1.; if(st.r>.5) gl_Position=vec4(2.,2.,2.,1.);');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying float vHi; varying float vAtt; varying vec3 vPal; varying float vMus; varying vec3 vWPos; varying vec3 vAxis; varying float vVar; varying vec3 vFib; varying vec3 vLoc; uniform vec3 uHiCol; uniform float uBook;
+float h3(vec3 p){ p=fract(p*0.3183099+.1); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vnoise(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
+  return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+// волокна: шум, сильно вытянутый вдоль оси мышцы (тонкие параллельные полоски без петель)
+float fibers(vec3 p, vec3 a){ a=normalize(a+1e-4); float t=dot(p,a); vec3 q=p-a*t; float fw=length(fwidth(p));
+  float f1=1.0-smoothstep(0.25,0.6,fw*1100.), f2=1.0-smoothstep(0.3,0.9,fw*420.);
+  float n1=smoothstep(0.2,0.8,vnoise(q*1100.+a*t*1.5));
+  float n2=smoothstep(0.2,0.8,vnoise(q*420.+a*t*0.8+7.1));
+  return 0.5 + (n1-0.5)*0.5*f1 + (n2-0.5)*0.18*f2*f1; }
+// штриховка волокон как в книжной иллюстрации: тонкие тёмные штрихи вдоль мышцы
+float strokes(vec3 p, vec3 a){ a=normalize(a+1e-4); float t=dot(p,a); vec3 q=p-a*t; float fw=length(fwidth(p));
+  float f1=1.0-smoothstep(0.35,0.9,fw*520.), f2=1.0-smoothstep(0.35,0.9,fw*230.);
+  float n1=vnoise(q*520.+a*t*0.7), n2=vnoise(q*230.+a*t*0.4+5.3);
+  float s1=smoothstep(0.64,0.7,n1), s2=smoothstep(0.66,0.72,n2);
+  return mix(0.12, s1, f1)*0.5 + mix(0.1, s2, f2)*0.35; }
+float grain(vec3 p){ float fw=length(fwidth(p)); return (vnoise(p*900.)-0.5)*(1.0-smoothstep(0.3,0.9,fw*900.))*0.5 + (vnoise(p*250.)-0.5)*(1.0-smoothstep(0.3,0.9,fw*250.))*0.5 + (vnoise(p*40.)-0.5)*0.35; }`)
+      .replace('vec4 diffuseColor = vec4( diffuse, opacity );',`float fade = 1.0;
+ float isM = step(0.9, vMus);
+ float mw = isM*mix(0.3,1.0,fade);
+ float fib = (isM>0.5 && uBook<0.5) ? fibers(vLoc, vFib) : 0.5;
+ vec3 baseCol = vPal * (1.0 + (fib-0.5)*0.8*mw);
+ float isB = step(0.2,vMus)*step(vMus,0.3); baseCol *= 1.0 + grain(vWPos)*0.22*isB;
+ baseCol *= mix(vec3(1.0), vec3(0.9+vVar*0.18, 0.9+vVar*0.16, 0.9+vVar*0.14), isM); // у каждой мышцы свой оттенок
+ if(uBook>0.5){ // книжный стиль: серые мышцы со штриховкой, белые сухожилия, светлые кости
+   vec3 g = isM>0.5 ? vec3(0.25,0.235,0.23)*(0.94+vVar*0.12) : (vMus>0.4 ? vec3(0.86,0.86,0.85) : (vMus>0.2 ? vec3(0.7,0.66,0.6) : baseCol*0.9+0.1));
+   vec3 hi = uHiCol;
+   float st = isM>0.5 ? strokes(vLoc, vFib) : 0.0;
+   baseCol = mix(g, hi, vHi) * (1.0 - st*0.75);
+ }
+ vec4 diffuseColor = uBook>0.5 ? vec4(baseCol, opacity) : vec4( mix(baseCol, uHiCol, vHi*0.6), opacity );
+ if(vAtt>0.05) diffuseColor = vec4(vAtt>0.75 ? vec3(0.0,0.28,0.95) : vec3(0.95,0.12,0.02), 1.0);`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+ if(false){ // рельеф волокон: разница высоты поперёк волокна
+   vec3 nW=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 ax=normalize(vAxis+1e-4); vec3 pp=cross(ax,nW); float pl=length(pp);
+   if(pl>0.05){ pp/=pl; float h1=fibers(vWPos+pp*0.00035, vAxis); float dh=(h1-fib);
+     nW=normalize(nW - pp*dh*1.2); normal=normalize((viewMatrix*vec4(nW,0.)).xyz); } }`)
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor = vMus>0.9 ? 0.55 : (vMus>0.4 ? 0.38 : (vMus>0.2 ? 0.7 : roughnessFactor));')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance += uHiCol*vHi*0.45*(1.0-uBook); if(vAtt>0.05) totalEmissiveRadiance += diffuseColor.rgb*0.3; totalEmissiveRadiance += diffuseColor.rgb*0.14*uBook;')
+      .replace('#include <output_fragment>',`float ndv = clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0);
+ outgoingLight *= mix(mix(0.28 + 0.3*(1.0-vMus), 0.55, uBook), 1.0, smoothstep(0.0, 0.7, ndv));
+ #include <output_fragment>`);
+  };
+  return m;
+}
+const pickMat=new THREE.MeshBasicMaterial({clippingPlanes:[clipPlane],toneMapped:false});
+pickMat.onBeforeCompile=sh=>{
+  Object.assign(sh.uniforms,U);
+  sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += inflateOf(_id, transformed, normal);').replace('#include <common>','#include <common>\n'+VDECL+'\nvarying float vId;')
+    .replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z += (zb(_id)>=4.0 ? (zb(_id)-3.0) : -zb(_id))*1.2e-4/max(gl_Position.w,0.05);  vec4 st=stAt(_id.x); vId=_id.x; if(st.r>.5) gl_Position=vec4(2.,2.,2.,1.);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vId;')
+    .replace('#include <dithering_fragment>','#include <dithering_fragment>\n float iv=floor(vId+.5); gl_FragColor=vec4(mod(iv,256.)/255., floor(iv/256.)/255., 1., 1.);');
+};
+
+const depthMat=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,clippingPlanes:[clipPlane]});
+depthMat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
+  sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += inflateOf(_id, transformed, normal);').replace('#include <common>','#include <common>\n'+VDECL).replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z += (zb(_id)>=4.0 ? (zb(_id)-3.0) : -zb(_id))*1.2e-4/max(gl_Position.w,0.05);  if(stAt(_id.x).r>.5) gl_Position=vec4(2.,2.,2.,1.);'); };
+// буфер номеров структур для контуров каждой мышцы
+const idMat=new THREE.MeshBasicMaterial({clippingPlanes:[clipPlane],toneMapped:false});
+idMat.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
+  sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += inflateOf(_id, transformed, normal);').replace('#include <common>','#include <common>\n'+VDECL+'\nvarying float vId; varying float vK;')
+    .replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z += (zb(_id)>=4.0 ? (zb(_id)-3.0) : -zb(_id))*1.2e-4/max(gl_Position.w,0.05);  vId=_id.x; vK=uPal[int(_id.y+.5)].a; if(stAt(_id.x).r>.5) gl_Position=vec4(2.,2.,2.,1.);');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vId; varying float vK;')
+    .replace('#include <dithering_fragment>','#include <dithering_fragment>\n float iv=floor(vId+.5); gl_FragColor=vec4(mod(iv,256.)/255., floor(iv/256.)/255., vK, 1.);'); };
+const idRT=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}); idRT.depthTexture=new THREE.DepthTexture(2,2); idRT.depthTexture.type=THREE.UnsignedIntType;
+const edgeQuad=new THREE.FullScreenQuad(new THREE.ShaderMaterial({
+  uniforms:{tId:{value:idRT.texture},tDep:{value:idRT.depthTexture},uTex:{value:new THREE.Vector2(1,1)},uStr:{value:1},uPx:{value:1},uInk:{value:0}},
+  transparent:true, depthTest:false, depthWrite:false,
+  vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+  fragmentShader:`uniform sampler2D tId; uniform sampler2D tDep; uniform vec2 uTex; uniform float uInk;
+    float lz(vec2 uv){ float d=texture2D(tDep,uv).x; return 0.04*9.0/(9.0-d*(9.0-0.04)); } uniform float uStr; uniform float uPx; varying vec2 vUv;
+    // мягкая «бороздка» между мышцами: затемнение тем сильнее, чем ближе граница соседней мышцы
+    void main(){ vec4 c=texture2D(tId,vUv); float cz=lz(vUv); bool cm=c.b>0.9, cb=c.a<0.5||(c.b>0.2&&c.b<0.9), co=c.a>0.5&&c.b<0.2;
+      if(co||c.a<0.5){ gl_FragColor=vec4(0.); return; }
+      float acc=0., tot=0.;
+      for(int r=1;r<=3;r++){ float rad=float(r*r)*uPx; float wr=1.0/float(r);
+        for(int i=0;i<8;i++){ float an=float(i)*0.785398+float(r)*0.39; vec2 o=vec2(cos(an),sin(an))*rad;
+          vec4 n=texture2D(tId,vUv+o*uTex); tot+=wr; float nz=lz(vUv+o*uTex);
+          if(abs(n.a-c.a)>0.5 || (any(greaterThan(abs(n.rg-c.rg),vec2(0.001))) && abs(nz-cz)>0.002+0.004*cz)){
+            bool nm=n.b>0.9&&n.a>0.5, no=n.a>0.5&&n.b<0.2;
+            if(!no && (cm||nm)) acc+=wr*((cm&&nm)?1.0:0.6); } } }
+      float a=clamp(acc/tot*mix(2.0,3.2,uInk),0.,1.)*mix(0.55*uStr, 0.85*max(uStr,0.55), uInk); gl_FragColor=vec4(mix(vec3(0.05,0.008,0.006),vec3(0.12,0.11,0.11),uInk),a); }`
+}));
+edgeQuad.material.toneMapped=false;
+function renderEdges(){
+  { const th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)); const r=camera.position.distanceTo(controls.target)/(0.98/th)*Math.max(1,0.62/camera.aspect*0.75); edgeQuad.material.uniforms.uStr.value=THREE.MathUtils.clamp(1.3-0.95*r,0.25,1); }
+  const vis={}; ORDER.forEach(k=>{ const s=SYS[k]; vis[k]=s.group.visible; s.group.visible=s.on&&s.loaded&&s.op>=50&&k!=='regions'; s.group.children.forEach(m=>m.material=idMat); });
+  const sm=renderer.shadowMap.enabled; renderer.shadowMap.enabled=false;
+  renderer.setRenderTarget(idRT); renderer.setClearColor(0x000000,0); renderer.clear(); renderer.render(scene,camera); renderer.setRenderTarget(null);
+  renderer.shadowMap.enabled=sm;
+  ORDER.forEach(k=>{ const s=SYS[k]; s.group.visible=vis[k]; s.group.children.forEach(m=>m.material=s.mat); });
+  renderer.autoClear=false; edgeQuad.render(renderer); renderer.autoClear=true;
+}
+const SYS={}; // id -> {on,op,group,mat,loaded,loading,color}
+IDX.systems.forEach(s=>{ const d=DEF[s.id]||[0,100]; SYS[s.id]={id:s.id,on:!!d[0],op:d[1],group:new THREE.Group(),mat:displayMat(),loaded:false,loading:null,color:s.color}; scene.add(SYS[s.id].group); });
+const meshBox=IDX.box; // id -> [minx..maxz] in mm
+const bmin=new THREE.Vector3().fromArray(IDX.bmin), bsize=new THREE.Vector3().fromArray(IDX.bmax).sub(bmin);
+
+function buildSystem(sys, bufs){
+  const recs=IDX.chunks.filter(c=>c.sys===sys);
+  recs.forEach(c=>{ const buf=bufs[c.file||0];
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.BufferAttribute(new Uint16Array(buf,c.pos,c.vc*3),3,true));
+    const ib=new THREE.InterleavedBuffer(new Int8Array(buf,c.nrm,c.vc*4),4);
+    g.setAttribute('normal',new THREE.InterleavedBufferAttribute(ib,3,0,true)); g.setAttribute('_fa',new THREE.InterleavedBufferAttribute(ib,1,3,true));
+    g.setAttribute('_id',new THREE.BufferAttribute(new Uint16Array(buf,c.ids,c.vc*2),2,false));
+    g.setIndex(new THREE.BufferAttribute(c.big?new Uint32Array(buf,c.idx,c.ic):new Uint16Array(buf,c.idx,c.ic),1));
+    g.boundingSphere=new THREE.Sphere(new THREE.Vector3(.5,.5,.5),0.9);
+    const m=new THREE.Mesh(g,SYS[sys].mat); m.position.copy(bmin); m.scale.copy(bsize); m.frustumCulled=false; m.customDepthMaterial=depthMat; m.receiveShadow=true;
+    m.renderOrder = sys==='regions'?5:0;
+    SYS[sys].group.add(m);
+  });
+  SYS[sys].loaded=true; applySys(sys);
+}
+let totalBytes=0, gotBytes=0; const progress={};
+function setProgress(){ const p=totalBytes?gotBytes/totalBytes:0; $('loadBar').style.width=(p*100).toFixed(1)+'%'; $('loadText').textContent='Загрузка модели… '+Math.round(p*100)+'%'; }
+async function fetchBin(name,total){
+  const res=await fetch(''+name); if(!res.ok) throw new Error(res.status);
+  const out=new Uint8Array(total); let got=0;
+  if(res.body&&res.body.getReader){ const rd=res.body.getReader(); for(;;){ const {done,value}=await rd.read(); if(done)break; out.set(value,got); got+=value.length; gotBytes+=value.length; setProgress(); } }
+  else { const ab=new Uint8Array(await res.arrayBuffer()); out.set(ab); gotBytes+=ab.length; setProgress(); }
+  return out.buffer;
+}
+function ensure(sys){
+  const s=SYS[sys]; if(s.loaded) return Promise.resolve(); if(s.loading) return s.loading;
+  $('loading').hidden=false; IDX.files[sys].forEach(f=>totalBytes+=f[1]); setProgress();
+  s.loading=Promise.all(IDX.files[sys].map(f=>fetchBin(f[0],f[1]))).then(b=>{ buildSystem(sys,b); }).catch(()=>{ $('loadText').textContent='Не удалось загрузить: '+SYSRU[sys][0]; s.loading=null; })
+    .finally(()=>{ if(ORDER.every(k=>!SYS[k].loading||SYS[k].loaded)) { $('loading').hidden=true; totalBytes=gotBytes=0; } });
+  return s.loading;
+}
+
+/* ---------- Состояние ---------- */
+const hidden=new Uint8Array(IDX.meshCount+1);
+let selNode=-1, selMeshes=[], hovMesh=-1; const attShow=new Map(); let INS_MESHES=[];
+let lastHid=NaN;
+function writeState(){
+  let h=0; for(let i=0;i<IDX.meshCount;i++){ stData[i*4]=hidden[i]?255:0; stData[i*4+1]=0; if(hidden[i]) h=(h*31+i+1)|0; }
+  if(h!==lastHid){ lastHid=h; dirtyShadow(); }
+  selMeshes.forEach(m=>stData[m*4+1]=255);
+  for(let i=0;i<IDX.meshCount;i++) stData[i*4+2]=0;
+  if(attShow.size){ if(!SYS.insertions.on) INS_MESHES.forEach(m=>{ if(!attShow.has(m)) stData[m*4]=255; }); attShow.forEach((k,m)=>{ stData[m*4]=0; stData[m*4+2]=k==='i'?255:128; }); }
+  if(hovMesh>=0 && !selMeshes.includes(hovMesh)){ const n=meshNode[hovMesh]; (n>=0?N[n].meshes:[hovMesh]).forEach(m=>stData[m*4+1]=110); }
+  stTex.needsUpdate=true;
+}
+// скрытые по умолчанию: сегменты печени (перекрывают печень) и фасции (белая оболочка поверх мышц)
+const optMeshes=new Set(); N.forEach(n=>{ if(n.opt) n.meshes.forEach(m=>optMeshes.add(m)); });
+{ const f=N.findIndex(n=>n.id==='muscular.fasciae'); if(f>=0) meshesOf(f).forEach(m=>optMeshes.add(m)); }
+// наружные половые органы убраны из модели
+const REMOVED_IDS=['visceral.male_external_genitalia','visceral.testis_l','visceral.testis_r','regions.urogenital_region_l','regions.urogenital_region_r',
+ 'cardiovascular.deep_artery_of_penis_l','cardiovascular.dorsal_artery_of_penis_l','cardiovascular.deep_artery_of_penis_r','cardiovascular.dorsal_artery_of_penis_r',
+ 'cardiovascular.superficial_dorsal_veins_of_penis','cardiovascular.deep_dorsal_vein_of_penis'];
+const removedNodes=new Set(), removedMeshes=new Set();
+(function mark(ids){ ids.forEach(id=>{ const i=N.findIndex(n=>n.id===id); if(i<0) return; const st=[i]; while(st.length){ const j=st.pop(); removedNodes.add(j); N[j].meshes.forEach(m=>removedMeshes.add(m)); st.push(...N[j].kids); } }); })(REMOVED_IDS);
+removedMeshes.forEach(m=>optMeshes.add(m));
+N.forEach(n=>{ n.kids=n.kids.filter(k=>!removedNodes.has(k)); });
+optMeshes.forEach(m=>hidden[m]=1);
+function applySys(k){
+  const s=SYS[k]; s.group.visible=s.on&&s.loaded;
+  if(k==='insertions'){ const ov=!s.on&&attShow.size>0; s.group.visible=(s.on||ov)&&s.loaded; s.mat.depthTest=!ov; s.group.children.forEach(m=>m.renderOrder=ov?8:0); }
+  const op=k==='regions'?s.op/100*0.7:s.op/100;
+  s.group.children.forEach(m=>m.castShadow=k!=='regions'&&op>0.5); dirtyShadow();
+  s.mat.opacity=op; s.mat.depthWrite=k!=='regions'&&op>0.97; s.mat.transparent=op<0.999||k==='regions'; s.mat.needsUpdate=true;
+}
+
+/* ---------- Выбор (GPU-пикинг) ---------- */
+const rt=new THREE.WebGLRenderTarget(1,1); const px=new Uint8Array(4);
+function pickAt(cx,cy){
+  const r=canvas.getBoundingClientRect(); const x=cx-r.left, y=cy-r.top;
+  if(x<0||y<0||x>r.width||y>r.height) return -1;
+  const dpr=renderer.getPixelRatio();
+  camera.setViewOffset(r.width*dpr,r.height*dpr,Math.round(x*dpr),Math.round(y*dpr),1,1);
+  const vis={}; let res=-1;
+  for(const pass of [0,1]){
+    ORDER.forEach(k=>{ const s=SYS[k]; vis[k]=s.group.visible; s.group.visible = s.on&&s.loaded&&(pass===1? s.op>2 : s.op>=50); s.group.children.forEach(m=>m.material=pickMat); });
+    renderer.setRenderTarget(rt); renderer.setClearColor(0x000000,0); renderer.clear(); renderer.render(scene,camera);
+    renderer.readRenderTargetPixels(rt,0,0,1,1,px); renderer.setRenderTarget(null);
+    ORDER.forEach(k=>{ const s=SYS[k]; s.group.visible=vis[k]; s.group.children.forEach(m=>m.material=s.mat); });
+    if(px[2]>0){ res=px[0]+px[1]*256; break; }
+  }
+  camera.clearViewOffset();
+  return res;
+}
+
+/* ---------- Карточка и выделение ---------- */
+const tmpB=new THREE.Box3(), tmpV=new THREE.Vector3();
+function boxOfMeshes(list){ const b=new THREE.Box3(); list.forEach(m=>{ const a=meshBox[m]; if(!a||hidden[m]) return; b.expandByPoint(tmpV.set(a[0]/1000,a[1]/1000,a[2]/1000)); b.expandByPoint(tmpV.set(a[3]/1000,a[4]/1000,a[5]/1000)); }); return b; }
+let tagAnchor=null;
+/* ---------- Начало и прикрепление мышц ---------- */
+const ATTIDX=new Map();
+N.forEach(n=>{ if(n.sys!=='insertions'||!n.meshes.length) return; const mm=/\((origin|insertion)(?: \d+)?\)$/.exec(n.en); if(!mm) return;
+  const base=n.en.replace(/\s*\((origin|insertion)(?: \d+)?\)$/,'').replace(/^\((.*)\)$/,'$1'); if(!ATTIDX.has(base)) ATTIDX.set(base,[]);
+  n.meshes.forEach(m=>ATTIDX.get(base).push({m,k:mm[1]==='origin'?'o':'i',side:n.side})); });
+{ const r=N.findIndex(x=>x.p<0&&x.sys==='insertions'); if(r>=0) INS_MESHES=meshesOf(r); }
+function showAttach(n, hadAtt){
+  const box=$('cardAtt'); box.hidden=true; box.innerHTML='';
+  if(n.sys!=='muscular'){ if(hadAtt){ applySys('insertions'); writeState(); } return; }
+  const names=new Set(); (function walk(j){ names.add(N[j].en); N[j].kids.forEach(walk); })(n.i); { let p=n.p, up=0; while(p>=0&&up<2&&N[p].sys==='muscular'){ if(ATTIDX.has(N[p].en)) names.add(N[p].en); p=N[p].p; up++; } }
+  let list=[]; names.forEach(e=>{ (ATTIDX.get(e)||[]).forEach(a=>{ if(n.side===1||n.side===2){ if(a.side===1||a.side===2){ if(a.side!==n.side) return; } } list.push(a); }); });
+  if(!list.length||list.length>40){ if(hadAtt){ applySys('insertions'); writeState(); } return; }
+  list.forEach(a=>attShow.set(a.m,a.k));
+  const bones=k=>{ const s=new Set(); list.filter(a=>a.k===k).forEach(a=>(ATT[a.m]||[]).forEach(b=>s.add(RU[b]||b))); return [...s].slice(0,6); };
+  const row=(k,label)=>{ const b=bones(k); if(!b.length) return ''; return '<div class="attrow"><span class="dot '+k+'"></span><b>'+label+'</b><span>'+b.map(x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;')).join(', ')+'</span></div>'; };
+  const html=row('o','Начало')+row('i','Прикрепление');
+  if(html){ box.innerHTML=html; box.hidden=false; }
+  ensure('insertions').then(()=>{ applySys('insertions'); writeState(); });
+}
+function select(i, focusIt){
+  if(i>=0&&removedNodes.has(i)) i=-1;
+  selNode=i; selMeshes = i>=0? meshesOf(i).filter(m=>!removedMeshes.has(m)&&(!optMeshes.has(m)||!hidden[m])) : [];
+  if(i>=0 && !selMeshes.length) selMeshes=meshesOf(i).filter(m=>!removedMeshes.has(m));
+  writeState(); markTree();
+  const hadAtt=attShow.size>0; attShow.clear();
+  if(i<0){ $('card').hidden=true; $('tag').hidden=true; tagAnchor=null; if(hadAtt){ applySys('insertions'); writeState(); } return; }
+  const n=N[i];
+  showAttach(n, hadAtt);
+  ensure(n.sys).then(()=>{ if(!SYS[n.sys].on){ SYS[n.sys].on=true; $('sys-'+n.sys).checked=true; applySys(n.sys);} });
+  if(n.opt||selMeshes.some(m=>hidden[m])){ selMeshes.forEach(m=>hidden[m]=0); writeState(); }
+  const ru=ruName(n);
+  $('cardName').textContent = (ru||n.la||n.en) + (n.side&&n.side<3?' ('+sideTxt(n)+')':'');
+  $('cardLat').textContent = ru && n.la ? n.la : '';
+  $('cardEn').textContent = n.en||'';
+  const d=desc(n); $('cardDesc').hidden=!d; $('cardDesc').textContent=d||'';
+  $('cardSys').textContent=SYSRU[n.sys]?SYSRU[n.sys][0]:n.sys; $('cardSw').style.background=SYS[n.sys].color;
+  const cr=$('crumbs'); cr.innerHTML=''; let p=n.p; const chain=[];
+  while(p>=0){ chain.unshift(p); p=N[p].p; }
+  chain.slice(-4).forEach(pi=>{ const b=document.createElement('button'); b.textContent=title(N[pi]); b.title='Выделить группу'; b.onclick=()=>select(pi,true); cr.appendChild(b); });
+  cr.hidden=!chain.length;
+  $('card').hidden=false;
+  const bx=boxOfMeshes(selMeshes); tagAnchor=bx.isEmpty()?null:bx.getCenter(new THREE.Vector3());
+  $('tag').textContent=(ru||n.la||n.en); $('tag').hidden=!tagAnchor;
+  if(focusIt) focus(selMeshes);
+}
+let anim=null;
+function flyTo(t,p){ anim={t:0,t0:controls.target.clone(),p0:camera.position.clone(),t1:t,p1:p}; }
+function focus(list){
+  const b=boxOfMeshes(list); if(b.isEmpty()) return;
+  const c=b.getCenter(new THREE.Vector3()), r=Math.max(b.getSize(new THREE.Vector3()).length()*0.5,0.03);
+  const dir=camera.position.clone().sub(controls.target).normalize();
+  const th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const dist=Math.min(5,Math.max(r/th, r/(th*camera.aspect))*1.2);
+  // на телефоне карточка закрывает низ экрана: поднимаем структуру в верхнюю половину
+  if(innerWidth<=760){ const up=camera.up.clone().projectOnPlane(dir).normalize(); const sh=dist*th*0.42; const t2=c.clone().addScaledVector(up,-sh); flyTo(t2,t2.clone().addScaledVector(dir,dist*1.15)); return; }
+  flyTo(c,c.clone().addScaledVector(dir,dist));
+}
+function fitDist(){ const th=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)); return Math.max(0.98/th,0.45/(th*camera.aspect)); }
+function view(name){
+  const d=fitDist(), t=new THREE.Vector3(0,0.88,0.05);
+  const p=name==='side'?new THREE.Vector3(d,0.95,0.05):name==='back'?new THREE.Vector3(0,0.95,-d):new THREE.Vector3(0,0.95,d);
+  flyTo(t,p); document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('on',b.dataset.view===name));
+}
+
+/* ---------- Ввод ---------- */
+let down=null;
+canvas.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY}; });
+canvas.addEventListener('pointerup',e=>{
+  if(!down) return; const mv=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null; if(mv>6) return;
+  const m=pickAt(e.clientX,e.clientY); const ni=m>=0?meshNode[m]:-1;
+  if(quiz.on){ quizAnswer(ni); return; }
+  select(ni,false);
+});
+canvas.addEventListener('dblclick',e=>{ const m=pickAt(e.clientX,e.clientY); const ni=m>=0?meshNode[m]:-1; if(ni>=0){ if(!quiz.on) select(ni,false); focus(N[ni].meshes); } });
+let hovT=0;
+canvas.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||e.buttons) return; const now=performance.now(); if(now-hovT<70) return; hovT=now;
+  const m=pickAt(e.clientX,e.clientY); if(m!==hovMesh){ hovMesh=m; writeState(); canvas.classList.toggle('hover',m>=0);
+    const ni=m>=0?meshNode[m]:-1; canvas.title= ni>=0&&!quiz.on? title(N[ni]) : ''; }
+});
+canvas.addEventListener('pointerleave',()=>{ if(hovMesh>=0){ hovMesh=-1; writeState(); } });
+
+/* ---------- Разрез ---------- */
+let clipMode='none';
+function applyClip(){
+  const v=+$('clipPos').value/100;
+  if(clipMode==='coronal'){ clipPlane.normal.set(0,0,-1); clipPlane.constant=-0.1+v*0.32; }
+  else if(clipMode==='sagittal'){ clipPlane.normal.set(-1,0,0); clipPlane.constant=-0.36+v*0.72; }
+  else if(clipMode==='axial'){ clipPlane.normal.set(0,-1,0); clipPlane.constant=v*1.76; }
+  renderer.localClippingEnabled=clipMode!=='none'; $('clipPos').disabled=clipMode==='none'; dirtyShadow();
+}
+$('clipMode').addEventListener('change',e=>{ clipMode=e.target.value; $('clipPos').value=clipMode==='axial'?70:50; applyClip(); });
+$('clipPos').addEventListener('input',applyClip);
+
+/* ---------- Панель систем ---------- */
+ORDER.forEach(k=>{
+  const s=SYS[k]; if(!s) return; const row=document.createElement('div'); row.className='sys';
+  const nm=SYSRU[k]||[k,''];
+  row.innerHTML=`<input type="checkbox" id="sys-${k}" ${s.on?'checked':''}><span class="sw" style="background:${s.color}"></span><label for="sys-${k}">${nm[0]}${nm[1]?'<small>'+nm[1]+'</small>':''}</label><input type="range" id="op-${k}" min="5" max="100" value="${s.op}" aria-label="Прозрачность: ${nm[0]}">`;
+  $('systems').appendChild(row);
+  row.querySelector('#sys-'+k).addEventListener('change',e=>{ s.on=e.target.checked; document.querySelectorAll('[data-preset]').forEach(b=>b.classList.remove('on')); if(s.on) ensure(k); applySys(k); markTree(); });
+  row.querySelector('#op-'+k).addEventListener('input',e=>{ s.op=+e.target.value; applySys(k); });
+});
+
+/* ---------- Дерево и поиск ---------- */
+const treeEl=$('tree'); const rowEls=new Map();
+function sortKids(a){ return a.slice().sort((x,y)=>title(N[x]).localeCompare(title(N[y]),'ru')); }
+function makeList(ids){
+  const ul=document.createElement('ul');
+  ids.forEach(i=>{
+    const n=N[i]; const li=document.createElement('li'); const row=document.createElement('div'); row.className='row';
+    const tw=document.createElement('button'); tw.className='tw'+(n.kids.length?'':' leaf'); tw.textContent='▸'; tw.setAttribute('aria-label','Раскрыть');
+    const nm=document.createElement('button'); nm.className='nm'; const ru=ruName(n);
+    nm.innerHTML=''; const t=document.createElement('span'); t.textContent=(ru||n.la||n.en)+(n.side===1?' (лев.)':n.side===2?' (прав.)':''); nm.appendChild(t);
+    if(ru&&n.la){ const it=document.createElement('i'); it.textContent=' · '+n.la; nm.appendChild(it); }
+    nm.title=(ru?ru+' — ':'')+(n.la||'')+(n.en?' / '+n.en:'');
+    nm.onclick=()=>{ if(quiz.on) endQuiz(); select(i,true); if(innerWidth<=760) $('side').classList.remove('open'); };
+    let open=false, sub=null;
+    tw.onclick=()=>{ open=!open; tw.textContent=open?'▾':'▸'; if(open){ sub=makeList(sortKids(n.kids)); li.appendChild(sub);} else if(sub){ sub.remove(); sub=null; } };
+    row.append(tw,nm); li.appendChild(row); ul.appendChild(li); rowEls.set(i,nm);
+  });
+  return ul;
+}
+function markTree(){ rowEls.forEach((el,i)=>{ if(!el.isConnected){ rowEls.delete(i); return; } el.classList.toggle('on',i===selNode); el.classList.toggle('off', !SYS[N[i].sys].on); }); }
+const roots=ORDER.map(k=>N.findIndex(n=>n.p<0&&n.sys===k)).filter(i=>i>=0);
+treeEl.appendChild(makeList(roots));
+// подписи корней — названия систем
+roots.forEach(i=>{ RU[N[i].en]=RU[N[i].en]||SYSRU[N[i].sys][0]; });
+treeEl.innerHTML=''; rowEls.clear(); treeEl.appendChild(makeList(roots));
+const norm=s=>(s||'').toLowerCase().replace(/ё/g,'е');
+const SYN={'бицепс':'Biceps brachii muscle','трицепс':'Triceps brachii muscle','пресс':'Rectus abdominis muscle','кубики':'Rectus abdominis muscle','ахиллово':'Calcaneal tendon','квадрицепс':'Muscles of lower limb','икра':'Medial head of gastrocnemius','кадык':'Thyroid cartilage','аппендикс':'Vermiform appendix','копчик':'Coccyx','позвоночник':'Vertebral column','вилочковая':'Thymus'};
+const SYNBY={}; Object.entries(SYN).forEach(([k,v])=>{ SYNBY[v]=(SYNBY[v]||'')+' '+k; });
+const SEARCH=N.map(n=>norm((ruName(n)||'')+' | '+n.la+' | '+n.en+(SYNBY[n.en]||'')));
+/* ---------- Поиск: части тела и несколько слов ---------- */
+const PARTS=[
+ ['Грудь',['muscular.muscles_of_thorax'],['груд','грудь','грудн']],
+ ['Пресс',['muscular.muscles_of_abdomen'],['пресс','живот','брюш']],
+ ['Спина',['muscular.hypaxial_muscles_of_back','muscular.epaxial_muscles'],['спин','поясниц']],
+ ['Шея',['muscular.muscles_of_neck'],['ше','шея','шеи']],
+ ['Голова',['muscular.muscles_of_head'],['голов','лиц']],
+ ['Плечевой пояс',['muscular.scapulohumeral_muscles'],['плечев пояс','лопат']],
+ ['Плечо',['muscular.anterior_compartment_of_arm','muscular.posterior_compartment_of_arm'],['плеч']],
+ ['Предплечье',['muscular.anterior_compartment_of_forearm','muscular.posterior_compartment_of_forearm'],['предплеч']],
+ ['Кисть',['muscular.muscles_of_hand'],['кист','ладон']],
+ ['Ягодицы',['muscular.superficial_gluteal_muscles','muscular.deep_gluteal_muscles','muscular.iliopsoas_muscle'],['ягодиц','таз']],
+ ['Бедро',['muscular.anterior_compartment_of_thigh','muscular.medial_compartment_of_thigh','muscular.posterior_compartment_of_thigh'],['бедр','ляжк']],
+ ['Голень',['muscular.anterior_compartment_of_leg','muscular.lateral_compartment_of_leg','muscular.posterior_compartment_of_leg'],['голен','икр']],
+ ['Стопа',['muscular.muscles_of_foot'],['стоп','ступн']]
+].map(([name,ids,keys])=>({name,keys,nodes:ids.map(id=>N.findIndex(n=>n.id===id)).filter(i=>i>=0)})).filter(p=>p.nodes.length);
+const NOISE=/fascia|bursa|sheath|tendon sheath|attachments/i;
+function partItems(p){ const seen=new Set(), out=[];
+  const walk=(i,d)=>{ const n=N[i]; if(removedNodes.has(i)||NOISE.test(n.en)) return; if(d>0&&ruName(n)&&!seen.has(n.en)){ seen.add(n.en); out.push(i); } if(d<3) n.kids.forEach(k=>walk(k,d+1)); };
+  p.nodes.forEach(i=>walk(i,0));
+  const vol=i=>{ let v=0; meshesOf(i).forEach(m=>{ const a=meshBox[m]; if(a) v+=(a[3]-a[0])*(a[4]-a[1])*(a[5]-a[2]); }); return v; };
+  const V=new Map(out.map(i=>[i,vol(i)])); out.sort((a,b)=>V.get(b)-V.get(a)); return out; }
+let partOn=null;
+function showPart(p){
+  partOn=p; document.querySelectorAll('#parts button').forEach(b=>b.classList.toggle('on',b.textContent===p.name));
+  const ms=[]; p.nodes.forEach(i=>meshesOf(i).forEach(m=>{ if(!removedMeshes.has(m)&&!optMeshes.has(m)) ms.push(m); }));
+  if(quiz.on) endQuiz(); select(-1); selMeshes=ms; writeState(); focus(ms);
+  if(!SYS.muscular.on){ SYS.muscular.on=true; $('sys-muscular').checked=true; ensure('muscular'); applySys('muscular'); }
+  renderHits(partItems(p), p.name+': '+partItems(p).length);
+}
+const partsEl=$('parts'); PARTS.forEach(p=>{ const b=document.createElement('button'); b.textContent=p.name; b.onclick=()=>{ $('q').value=''; showPart(p); if(innerWidth<=760) $('side').classList.remove('open'); }; partsEl.appendChild(b); });
+function renderHits(hits, head){
+  const res=$('res'); res.innerHTML=''; treeEl.hidden=true; res.hidden=false;
+  if(head){ const h=document.createElement('div'); h.className='reshead'; const t=document.createElement('span'); t.textContent=head; const c=document.createElement('button'); c.textContent='Сбросить'; c.onclick=clearSearch; h.append(t,c); res.appendChild(h); }
+  if(!hits.length){ const p=document.createElement('p'); p.className='hint'; p.textContent='Ничего не найдено. Попробуйте другое слово или часть тела: грудь, спина, бедро.'; res.appendChild(p); return; }
+  hits.forEach(i=>{ const n=N[i]; const b=document.createElement('button'); const a=document.createElement('span'); a.textContent=title(n); const l=document.createElement('span'); l.textContent=[ruName(n)?n.la:'',n.en].filter(Boolean).join(' · ');
+    b.append(a,l); b.onclick=()=>{ if(quiz.on) endQuiz(); select(i,true); if(innerWidth<=760) $('side').classList.remove('open'); }; res.appendChild(b); });
+}
+function clearSearch(){ $('q').value=''; partOn=null; document.querySelectorAll('#parts button').forEach(b=>b.classList.remove('on')); $('res').hidden=true; treeEl.hidden=false; if(selNode<0){ selMeshes=[]; writeState(); } }
+const stem=w=>w.length>4?w.slice(0,Math.max(4,w.length-2)):w;
+$('q').addEventListener('input',e=>{
+  const raw=norm(e.target.value.trim());
+  if(raw.length<2){ clearSearch(); return; }
+  document.querySelectorAll('#parts button').forEach(b=>b.classList.remove('on'));
+  const wantM=/мышц|мускул/.test(raw); const words=raw.split(/[\s,.-]+/).filter(w=>w.length>1&&!/^(мышц|мышца|мышцы|мускул)/.test(w)); const stems=(words.length?words:raw.split(/\s+/)).map(stem);
+  const seen=new Set(), hits=[];
+  const ok=i=>stems.every(st=>SEARCH[i].includes(st));
+  for(let i=0;i<N.length&&hits.length<80;i++){ if(N[i].sys==='insertions'||removedNodes.has(i)) continue; if(!ok(i)) continue; const key=N[i].en+'|'+N[i].sys; if(seen.has(key)) continue; seen.add(key); hits.push(i); }
+  const rank=i=>{ const r=norm(ruName(N[i])||''); let k=SEARCH[i].indexOf(stems[0]); if(r.startsWith(stems[0])) k-=400; if(N[i].sys==='muscular') k-=(wantM?3000:300); if(NOISE.test(N[i].en)) k+=2000; return k; };
+  hits.sort((a,b)=>rank(a)-rank(b));
+  // часть тела по слову: «грудь», «бедро», «спина»
+  const part=PARTS.find(p=>p.keys.some(k=>words.some(w=>w.startsWith(k)||(k.length>3&&k.startsWith(stem(w))))));
+  renderHits(hits, null);
+  if(part){ const b=document.createElement('button'); b.className=''; const a=document.createElement('span'); a.textContent='Все мышцы: '+part.name.toLowerCase(); const l=document.createElement('span'); l.textContent='Показать часть тела целиком'; b.append(a,l); b.onclick=()=>{ showPart(part); if(innerWidth<=760) $('side').classList.remove('open'); }; $('res').prepend(b); }
+});
+$('searchBtn').onclick=()=>{ $('side').classList.add('open'); setTimeout(()=>$('q').focus(),280); };
+
+/* ---------- Кнопки ---------- */
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.view)));
+$('cardClose').onclick=()=>select(-1);
+$('actFocus').onclick=()=>selMeshes.length&&focus(selMeshes);
+$('actHide').onclick=()=>{ selMeshes.forEach(m=>hidden[m]=1); select(-1); };
+let isoSnap=null;
+$('actIso').onclick=()=>{ if(selNode<0) return; if(!isoSnap) isoSnap=hidden.slice(); const keep=new Set(selMeshes); for(let i=0;i<IDX.meshCount;i++) hidden[i]=keep.has(i)?0:1;
+  const s=N[selNode].sys; if(SYS[s].op<100){ SYS[s].op=100; $('op-'+s).value=100; applySys(s);} writeState(); focus(selMeshes); };
+/* ---------- Режимы ---------- */
+const PRESETS={
+  all:{skeletal:100,muscular:100,visceral:100,cardiovascular:100,nervous:100},
+  muscles:{skeletal:100,muscular:100},
+  bones:{skeletal:100},
+  vessels:{cardiovascular:100,skeletal:25},
+  nerves:{nervous:100,skeletal:25}
+};
+function setPreset(name){
+  const P=PRESETS[name]; if(!P) return;
+  ORDER.forEach(k=>{ const s=SYS[k]; s.on=k in P; if(s.on){ s.op=P[k]; ensure(k);} const cb=$('sys-'+k), op=$('op-'+k); if(cb) cb.checked=s.on; if(op&&s.on) op.value=s.op; applySys(k); });
+  document.querySelectorAll('[data-preset]').forEach(b=>b.classList.toggle('on',b.dataset.preset===name));
+  markTree();
+}
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>setPreset(b.dataset.preset)));
+$('showAll').onclick=()=>{ isoSnap=null; hidden.fill(0); optMeshes.forEach(m=>hidden[m]=1); clipMode='none'; $('clipMode').value='none'; applyClip(); writeState(); view('front'); };
+$('menuBtn').onclick=()=>$('side').classList.toggle('open');
+$('sideClose').onclick=()=>$('side').classList.remove('open');
+
+/* ---------- Тест ---------- */
+const quiz={on:false,target:-1,right:0,total:0,tries:0};
+function quizPool(){
+  return N.filter(n=>n.meshes.length&&!removedNodes.has(n.i)&&ruName(n)&&n.sys!=='insertions'&&SYS[n.sys].on&&SYS[n.sys].loaded&&SYS[n.sys].op>=50&&!n.opt&&n.meshes.every(m=>!hidden[m])&&(()=>{ const b=boxOfMeshes(n.meshes); return !b.isEmpty()&&b.getSize(tmpV).length()>0.05; })()).map(n=>n.i);
+}
+function nextQ(){
+  const pool=quizPool(); if(!pool.length){ $('quizTarget').textContent='Включите хотя бы одну непрозрачную систему'; quiz.target=-1; return; }
+  quiz.target=pool[Math.floor(Math.random()*pool.length)]; quiz.tries=0;
+  $('quizTarget').textContent=ruName(N[quiz.target]); $('quizMsg').textContent=''; $('quiz').className='quiz';
+}
+function quizAnswer(ni){
+  if(quiz.target<0||ni<0) return; const t=N[quiz.target]; quiz.tries++;
+  if(N[ni].en===t.en){ if(quiz.tries===1) quiz.right++; quiz.total++; $('quiz').className='quiz ok'; $('quizMsg').textContent='Верно!';
+    selMeshes=N[ni].meshes; writeState(); setTimeout(()=>{ selMeshes=[]; writeState(); nextQ(); upd(); },900); }
+  else { $('quiz').className='quiz bad'; $('quizMsg').textContent='Это: '+title(N[ni]).toLowerCase()+'. Попробуйте ещё.';
+    if(quiz.tries>=3){ quiz.total++; $('quizMsg').textContent='Правильный ответ подсвечен.'; selMeshes=t.meshes; writeState(); focus(t.meshes); setTimeout(()=>{ selMeshes=[]; writeState(); nextQ(); upd(); },1800); } }
+  upd();
+}
+function upd(){ $('quizScore').textContent=quiz.right+' / '+quiz.total; }
+function startQuiz(){ select(-1); quiz.on=true; quiz.right=quiz.total=0; $('quiz').hidden=false; upd(); nextQ(); }
+function endQuiz(){ quiz.on=false; $('quiz').hidden=true; selMeshes=[]; writeState(); }
+$('quizBtn').onclick=()=>quiz.on?endQuiz():startQuiz();
+$('quizEnd').onclick=endQuiz;
+$('quizSkip').onclick=()=>{ quiz.total++; upd(); nextQ(); };
+
+/* ---------- Цикл ---------- */
+/* ---------- Высокое качество: SSAO + сглаживание ---------- */
+let hq = innerWidth>760; try{ const v=localStorage.getItem('atlas-hq'); if(v!==null) hq=v==='1'; }catch(e){}
+let ssao=null, outRT=null, quad=null;
+function initHQ(){
+  if(ssao||!THREE.SSAOPass||!renderer.capabilities.isWebGL2) return !!ssao;
+  try{
+    ssao=new THREE.SSAOPass(scene,camera,2,2);
+    ssao.beautyRenderTarget.dispose();
+    ssao.beautyRenderTarget=new THREE.WebGLRenderTarget(2,2,{samples:4,type:THREE.HalfFloatType});
+    ssao.kernelSize=16; ssao.kernel=[]; ssao.generateSampleKernel(); ssao.ssaoMaterial.uniforms.kernel.value=ssao.kernel; ssao.ssaoMaterial.defines.KERNEL_SIZE=16; ssao.ssaoMaterial.needsUpdate=true;
+    ssao.kernelRadius=0.018; ssao.minDistance=0.00002; ssao.maxDistance=0.006;
+    const nm=ssao.normalMaterial; nm.clippingPlanes=[clipPlane];
+    nm.onBeforeCompile=sh=>{ Object.assign(sh.uniforms,U);
+      sh.vertexShader=sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed += inflateOf(_id, transformed, normal);').replace('#include <common>','#include <common>\n'+VDECL).replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.z += (zb(_id)>=4.0 ? (zb(_id)-3.0) : -zb(_id))*1.2e-4/max(gl_Position.w,0.05);  vec4 st=stAt(_id.x); if(st.r>.5) gl_Position=vec4(2.,2.,2.,1.);'); };
+    // полупрозрачные слои не дают теней
+    const ov=ssao.overrideVisibility.bind(ssao), rv=ssao.restoreVisibility.bind(ssao); let saved=[];
+    ssao.overrideVisibility=()=>{ ov(); saved=ORDER.filter(k=>SYS[k].group.visible&&SYS[k].mat.opacity<0.97); saved.forEach(k=>SYS[k].group.visible=false); };
+    ssao.restoreVisibility=()=>{ saved.forEach(k=>SYS[k].group.visible=true); rv(); };
+    outRT=new THREE.WebGLRenderTarget(2,2,{type:THREE.HalfFloatType});
+    quad=new THREE.FullScreenQuad(new THREE.ShaderMaterial({
+      uniforms:{tDiffuse:{value:null},uExp:{value:0.85}},
+      vertexShader:'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+      fragmentShader:`uniform sampler2D tDiffuse; uniform float uExp; varying vec2 vUv;
+        vec3 fitRO(vec3 v){ vec3 a=v*(v+0.0245786)-0.000090537; vec3 b=v*(0.983729*v+0.4329510)+0.238081; return a/b; }
+        vec3 aces(vec3 c){ const mat3 I=mat3(vec3(0.59719,0.07600,0.02840),vec3(0.35458,0.90834,0.13383),vec3(0.04823,0.01566,0.83777));
+          const mat3 O=mat3(vec3(1.60475,-0.10208,-0.00327),vec3(-0.53108,1.10813,-0.07276),vec3(-0.07367,-0.00605,1.07602));
+          c*=uExp/0.6; c=I*c; c=fitRO(c); c=O*c; return clamp(c,0.,1.); }
+        vec3 srgb(vec3 c){ return mix(c*12.92, pow(c,vec3(1./2.4))*1.055-0.055, step(0.0031308,c)); }
+        void main(){ vec4 t=texture2D(tDiffuse,vUv); float a=t.a; vec3 c= a>0.001 ? t.rgb/a : vec3(0.); gl_FragColor=vec4(srgb(aces(c))*a, a); }`,
+      depthTest:false, depthWrite:false, transparent:false }));
+    sizeHQ(); return true;
+  }catch(e){ console.warn('SSAO недоступен',e); ssao=null; return false; }
+}
+function sizeHQ(){ if(!ssao) return; const w=stage.clientWidth,h=stage.clientHeight, pr=Math.min(devicePixelRatio||1,1.5); ssao.setSize(Math.round(w*pr),Math.round(h*pr)); outRT.setSize(Math.round(w*pr),Math.round(h*pr)); }
+let book=false; try{ const v=localStorage.getItem('atlas-style2'); if(v) book=v==='book'; }catch(e){}
+function setStyle(b){ book=b; U.uBook.value=b?1:0; edgeQuad.material.uniforms.uInk.value=b?1:0;
+  U.uHiCol.value.set(b?0x9a3527:0x19c3d0).convertSRGBToLinear(); stage.classList.toggle('book',b);
+  $('styleBtn').innerHTML='<span>Стиль<small>Цветной 3D или как в книге</small></span><span class="val">'+(b?'Книга':'3D')+'</span>'; try{ localStorage.setItem('atlas-style2',b?'book':'3d'); }catch(e){} }
+$('styleBtn').onclick=()=>setStyle(!book);
+function setHQ(v){ hq=v&&initHQ(); $('qualBtn').innerHTML='<span>Качество<small>Мягкие тени и сглаживание</small></span><span class="val">'+(hq?'Высокое':'Быстрое')+'</span>'; try{ localStorage.setItem('atlas-hq',hq?'1':'0'); }catch(e){} }
+$('qualBtn').onclick=()=>setHQ(!hq);
+function draw(){
+  if(shadowDirty){ renderer.shadowMap.needsUpdate=true; shadowDirty=false; }
+  if(hq&&ssao){
+    const tm=renderer.toneMapping; renderer.toneMapping=THREE.NoToneMapping;
+    renderer.setClearColor(0x000000,0);
+    ssao.render(renderer,outRT);
+    renderer.toneMapping=tm;
+    quad.material.uniforms.tDiffuse.value=outRT.texture; renderer.setRenderTarget(null); renderer.clear(); quad.render(renderer);
+  } else renderer.render(scene,camera);
+  renderEdges();
+}
+function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); { const pr=renderer.getPixelRatio(), iw=Math.max(2,Math.round(w*pr)), ih=Math.max(2,Math.round(h*pr)); idRT.setSize(iw,ih); edgeQuad.material.uniforms.uTex.value.set(1/iw,1/ih); edgeQuad.material.uniforms.uPx.value=Math.max(1,pr*0.75); } camera.aspect=w/h; camera.updateProjectionMatrix(); $('sideClose').hidden=innerWidth>760; sizeHQ(); }
+addEventListener('resize',resize);
+const clock=new THREE.Clock(), tagEl=$('tag');
+function tick(){
+  const dt=clock.getDelta();
+  if(anim){ anim.t=Math.min(1,anim.t+dt/0.7); const e=1-Math.pow(1-anim.t,3); controls.target.lerpVectors(anim.t0,anim.t1,e); camera.position.lerpVectors(anim.p0,anim.p1,e); if(anim.t>=1) anim=null; }
+  controls.update(); draw();
+  { const far=camera.position.distanceTo(controls.target)>fitDist()*0.8; const bb=$('backBtn'); const show=!!isoSnap||!far; if(bb.hidden===show) bb.hidden=!show; }
+  if(tagAnchor&&!tagEl.hidden){ tmpV.copy(tagAnchor).project(camera); const r=canvas.getBoundingClientRect(), sr=stage.getBoundingClientRect();
+    if(tmpV.z<1){ tagEl.style.left=((tmpV.x+1)/2*r.width+r.left-sr.left)+'px'; tagEl.style.top=((1-tmpV.y)/2*r.height+r.top-sr.top)+'px'; tagEl.style.visibility='visible'; } else tagEl.style.visibility='hidden'; }
+  requestAnimationFrame(tick);
+}
+resize(); setStyle(book); setHQ(hq); applyClip(); writeState();
+camera.position.set(0,0.95,fitDist());
+ORDER.forEach(k=>applySys(k));
+tick();
+for(const k of ORDER){ if(SYS[k].on) ensure(k); }
+/* ---------- Интерфейс: настройки, нижняя панель ---------- */
+const setPanel=$('settings'), scrim=$('scrim');
+function openSet(v){ setPanel.hidden=!v; scrim.hidden=!v; $('tabSet').classList.toggle('on',v); $('setBtn').classList.toggle('on',v); if(v) $('side').classList.remove('open'); }
+$('setBtn').onclick=()=>openSet(setPanel.hidden); $('tabSet').onclick=()=>openSet(setPanel.hidden); scrim.onclick=()=>openSet(false);
+$('backBtn').onclick=()=>{ if(isoSnap){ hidden.set(isoSnap); isoSnap=null; writeState(); } select(-1); view(curView); };
+const VIEWS=['front','side','back'], VRU={front:'Спереди',side:'Сбоку',back:'Сзади'}; let curView='front';
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{ curView=b.dataset.view; $('tabViewTxt').textContent=VRU[curView]; }));
+$('tabView').onclick=()=>{ curView=VIEWS[(VIEWS.indexOf(curView)+1)%3]; $('tabViewTxt').textContent=VRU[curView]; view(curView); };
+$('tabQuiz').onclick=()=>{ openSet(false); $('quizBtn').click(); };
+$('menuBtn').addEventListener('click',()=>openSet(false));
+new MutationObserver(()=>$('tabQuiz').classList.toggle('on',!$('quiz').hidden)).observe($('quiz'),{attributes:true,attributeFilter:['hidden']});
+window.__atlas={select,view,N,SYS,pickAt,ensure,stData,stTex,attShow,INS:()=>INS_MESHES};
+})();
+</script>
+
+</body></html>
