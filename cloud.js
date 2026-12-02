@@ -89,7 +89,7 @@ const fitCoachCloud = (() => {
       : "Сессия недоступна. Войдите в аккаунт снова.");
     const { data, error } = await client.from("fitcoach_workspace").select("snapshot, revision")
       .eq("owner_id", user.user.id).maybeSingle().abortSignal(AbortSignal.timeout(15_000));
-    if (error) throw new Error("Не удалось загрузить данные тренера. Проверьте подключение и повторите вход.");
+    if (error) throw new Error("Не удалось загрузить данные тренера: " + (error.message || "ошибка") + (error.code ? " (" + error.code + ")" : ""));
     revision = data?.revision ?? 0;
     return { owner: user.user.id, snapshot: data?.snapshot };
   }
@@ -151,7 +151,7 @@ const fitCoachCloud = (() => {
   async function sendLink(email) {
     const { error } = await browserClient().auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: window.location.origin + "/" },
+      options: { emailRedirectTo: window.location.origin + window.location.pathname },
     });
     if (error) throw new Error(error.status === 429
       ? "Достигнут лимит отправки писем. Попробуйте позже."
