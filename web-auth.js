@@ -108,3 +108,8 @@ const fitCoachWebAuth = (() => {
 
   return { open, signOut, finishLogin };
 })();
+
+// Load the trainer schedule enhancement without blocking the app bootstrap.
+const fitCoachScheduleScript = document.createElement("script");
+fitCoachScheduleScript.src = new URL("schedule-next.js", document.currentScript.src).href;
+document.head.append(fitCoachScheduleScript);
