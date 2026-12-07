@@ -655,8 +655,10 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
             <button class="small-btn" onclick="ptClearFood()">✕</button>
           </div>
           <div class="row-sub" id="pf-sel-sub"></div>
-          <div class="label">Вес порции, г</div>
-          <input class="input" type="number" inputmode="decimal" id="pf-grams" value="100" oninput="ptRecalc()" style="background:var(--card);">
+          <div class="label">Единица измерения</div>
+          <select class="input" id="pf-unit" onchange="onUnitChange('pf'); ptRecalc()" style="background:var(--card);"></select>
+          <div class="label" id="pf-qty-label">Вес порции, г</div>
+          <input class="input" type="number" inputmode="decimal" step="any" id="pf-grams" value="100" oninput="ptRecalc()" style="background:var(--card);">
           <div class="row-sub" id="pf-sel-calc" style="margin-top:8px;color:var(--accent);font-weight:700;"></div>
         </div>
         <div class="label">Что вы съели</div>
@@ -1111,8 +1113,10 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
             <button class="small-btn" onclick="clearFoodSelection()">✕</button>
           </div>
           <div class="row-sub" id="f-sel-sub"></div>
-          <div class="label">Вес порции, г</div>
-          <input class="input" type="number" inputmode="decimal" id="f-grams" value="100" oninput="recalcFood()" style="background:var(--card);">
+          <div class="label">Единица измерения</div>
+          <select class="input" id="f-unit" onchange="onUnitChange('f'); recalcFood()" style="background:var(--card);"></select>
+          <div class="label" id="f-qty-label">Вес порции, г</div>
+          <input class="input" type="number" inputmode="decimal" step="any" id="f-grams" value="100" oninput="recalcFood()" style="background:var(--card);">
           <div class="row-sub" id="f-sel-calc" style="margin-top:8px;color:var(--accent);font-weight:700;"></div>
         </div>
         <button class="small-btn" style="margin-top:10px;" onclick="openFoods('detail')">Вся база продуктов</button>
@@ -1318,6 +1322,11 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
         <input class="input" type="number" inputmode="decimal" id="fd-p" placeholder="Белки, г">
         <input class="input" type="number" inputmode="decimal" id="fd-f" placeholder="Жиры, г">
         <input class="input" type="number" inputmode="decimal" id="fd-c" placeholder="Углеводы, г">
+      </div>
+      <div class="label">Своя единица измерения (необязательно)</div>
+      <div class="grid2">
+        <input class="input" type="text" id="fd-ul" placeholder="Например: штука, ломтик">
+        <input class="input" type="number" inputmode="decimal" id="fd-ug" placeholder="Вес единицы, г">
       </div>
       <button class="add-btn" onclick="addFood()">+ Сохранить в базу</button>
       <div class="error" id="fd-err"></div>
@@ -3368,6 +3377,257 @@ var FOOD_DATA = [
   ['Орехи, семена и пасты: все виды', false, ['Миндаль жареный|598|21|53|18', 'Грецкий орех очищенный|654|15|65|14', 'Кедровый орех|673|14|68|13', 'Фисташки жареные|562|20|45|28', 'Макадамия|718|8|76|14', 'Орех пекан|691|9|72|14', 'Бразильский орех|656|14|67|12', 'Семена подсолнечника жареные|585|21|51|20', 'Семена тыквы|559|30|49|11', 'Семена кунжута|573|18|50|23', 'Семена конопли|553|32|49|9', 'Миндальная паста|614|21|56|19', 'Кешью паста|580|18|48|27', 'Шоколадно-ореховая паста|539|6|31|58', 'Тахини|595|17|54|21', 'Кокосовая стружка|660|7|65|24', 'Кокосовое молоко|197|2|21|3', 'Кокосовое масло|862|0|100|0', 'Льняное масло|884|0|100|0', 'Масло сливочное 82%|748|0.5|82.5|0.8', 'Масло топлёное гхи|900|0|99.8|0', 'Масло кунжутное|884|0|100|0']]
 ];
 
+/* ---------- Единицы измерения продуктов (штуки, ложки, стаканы, порции) ---------- */
+/* Правила: [регулярное выражение по названию в нижнем регистре, 1 = по умолчанию считать в единицах, [[единица, граммы], ...]] */
+/* Правила проверяются по порядку, срабатывает первое подходящее. Вес указан для готового продукта, как он съедается. */
+
+var FOOD_UNITS = [
+  ['^яйцо перепелин', 1, [['яйцо', 12]]],
+  ['^белок яйца', 1, [['белок', 33]]],
+  ['^желток', 1, [['желток', 17]]],
+  ['^яичница', 1, [['яйцо в яичнице', 60]]],
+  ['^скрэмбл|^шакшука|^яйцо фарш|^рулет омлет', 0, [['порция из 2 яиц', 150], ['порция из 3 яиц', 220]]],
+  ['^омлет', 1, [['порция из 2 яиц', 150], ['порция из 3 яиц', 220]]],
+  ['^яйцо', 1, [['среднее (С1)', 50], ['крупное (С0)', 60], ['мелкое (С2)', 43]]],
+  ['^банан( |$)', 1, [['средний (18–20 см)', 118], ['маленький (15–17 см)', 90], ['большой (21–23 см)', 136]]],
+  ['^яблок', 1, [['среднее (7–8 см)', 180], ['маленькое (6 см)', 130], ['большое (9 см)', 230]]],
+  ['^груш', 1, [['средняя', 170], ['маленькая', 120], ['большая', 230]]],
+  ['^апельсин(?!ов)', 1, [['средний (7 см)', 130], ['маленький (6 см)', 100], ['большой (8 см)', 180]]],
+  ['^мандарин', 1, [['средний', 80], ['маленький', 60], ['крупный', 100]]],
+  ['^киви', 1, [['штука', 70]]],
+  ['^персик', 1, [['средний', 150], ['крупный', 200]]],
+  ['^абрикос', 1, [['штука', 35]]],
+  ['^хурма', 1, [['средняя', 170], ['крупная', 230]]],
+  ['^гранат', 0, [['горсть зёрен', 80], ['ст. ложка зёрен', 15]]],
+  ['^клубник', 0, [['ягода средняя', 15], ['горсть', 80], ['стакан (250 мл)', 150]]],
+  ['^черник', 0, [['ягода', 1.5], ['горсть', 70], ['стакан (250 мл)', 150]]],
+  ['^вишн', 0, [['ягода', 8], ['горсть', 80], ['стакан (250 мл)', 150]]],
+  ['^виноград', 0, [['ягода', 6], ['горсть', 80], ['стакан (250 мл)', 150]]],
+  ['^арбуз', 0, [['ломоть средний', 250], ['ломтик небольшой', 150]]],
+  ['^дын', 0, [['ломоть средний', 200], ['ломтик небольшой', 120]]],
+  ['^ананас', 0, [['ломтик (1 см)', 60], ['кольцо', 80]]],
+  ['^манго', 1, [['среднее (мякоть)', 200]]],
+  ['^огурец', 1, [['средний (15–18 см)', 120], ['маленький (12 см)', 80], ['крупный (20–25 см)', 200]]],
+  ['^помидор', 1, [['средний', 120], ['черри', 15], ['маленький', 80], ['крупный', 180]]],
+  ['^морковь', 1, [['средняя', 80], ['маленькая', 60], ['крупная', 120]]],
+  ['^перец болгарский', 1, [['средний', 150], ['маленький', 100], ['крупный', 200]]],
+  ['^лук репчатый', 1, [['средняя головка', 100], ['маленькая головка', 70], ['крупная головка', 150]]],
+  ['^авокадо', 1, [['половинка', 100], ['целый (мякоть)', 170]]],
+  ['^кукуруза', 1, [['початок (зёрна)', 100], ['ст. ложка зёрен', 25]]],
+  ['^картофель фри', 0, [['маленькая порция', 70], ['средняя порция', 110], ['большая порция', 150]]],
+  ['^картофельное пюре|^пюре', 0, [['ст. ложка', 30], ['порция', 150], ['большая порция', 250]]],
+  ['^картофельный салат', 0, [['порция', 150]]],
+  ['^картофель( |$)', 1, [['средний клубень', 120], ['маленький клубень', 80], ['крупный клубень', 180]]],
+  ['^хлеб белый', 1, [['ломтик', 30], ['тонкий ломтик', 20], ['толстый ломтик', 40]]],
+  ['^хлеб ржаной', 1, [['ломтик', 30], ['тонкий ломтик', 20], ['толстый ломтик', 40]]],
+  ['^лаваш', 1, [['лист стандартный', 80], ['половина листа', 40]]],
+  ['^баурсак', 1, [['штука', 25]]],
+  ['^хлебцы с', 1, [['хлебец с начинкой', 25]]],
+  ['^хлебц', 1, [['хлебец', 10]]],
+  ['^тосты? ', 1, [['тост', 90]]],
+  ['^бутерброд', 1, [['бутерброд', 85]]],
+  ['куриная грудка|куриное филе', 1, [['филе среднее', 170], ['филе небольшое', 120], ['филе большое', 220]]],
+  ['куриное бедро|куриные бёдра', 1, [['бедро', 100], ['бедро крупное', 140]]],
+  ['куриная голень|куриные голени', 1, [['голень', 75]]],
+  ['куриные крыл|крылья|крылышк', 1, [['крылышко', 35]]],
+  ['^сосиск', 1, [['сосиска', 50]]],
+  ['^колбаски', 1, [['колбаска', 100]]],
+  ['^колбаса', 1, [['ломтик', 25], ['толстый ломтик', 40]]],
+  ['^ветчина', 1, [['ломтик', 25]]],
+  ['^бекон', 1, [['ломтик', 8]]],
+  ['^тефтели|^фрикадельки|^рыбные тефтели', 1, [['штука', 30]]],
+  ['^ёжик', 1, [['штука', 70]]],
+  ['котлет|бифштекс|^зразы', 1, [['средняя', 80], ['крупная', 120]]],
+  ['^пельмен', 1, [['пельмень', 15]]],
+  ['^вареник', 1, [['вареник', 30]]],
+  ['^манты', 1, [['штука', 70]]],
+  ['^хинкали', 1, [['штука', 80]]],
+  ['^чебурек', 1, [['штука', 130]]],
+  ['^самса|^самоса', 1, [['штука', 100]]],
+  ['^голубцы', 1, [['голубец', 100]]],
+  ['^перцы фарш|^кабачки фарш', 1, [['штука', 120]]],
+  ['^долма', 1, [['штука', 35]]],
+  ['^димсам', 1, [['штука', 25]]],
+  ['^куриные наггетсы', 1, [['штука', 18]]],
+  ['бургер', 1, [['штука', 120]]],
+  ['^хот-дог', 1, [['штука', 110]]],
+  ['^шаурма|^донер|^буррито', 1, [['штука', 250]]],
+  ['^тако', 1, [['штука', 90]]],
+  ['^пицца', 1, [['кусок', 110], ['половина пиццы (30 см)', 450]]],
+  ['нигири', 1, [['штука', 35]]],
+  ['^суши|^ролл|запечённый ролл', 1, [['кусочек', 30], ['целый ролл (8 кусочков)', 240]]],
+  ['^блины', 1, [['блин', 50]]],
+  ['^оладь', 1, [['оладья', 35]]],
+  ['^сырники', 1, [['сырник', 60]]],
+  ['^вафли', 1, [['вафля', 50]]],
+  ['^панкейки', 1, [['панкейк', 40]]],
+  ['^пончик', 1, [['штука', 70]]],
+  ['^круассан', 1, [['штука', 60]]],
+  ['^чизкейк', 1, [['кусок', 110]]],
+  ['^яблочный пирог|пирог', 1, [['кусок', 100]]],
+  ['^брауни', 1, [['кусок', 60]]],
+  ['^тирамису', 1, [['порция', 120]]],
+  ['^баклава', 1, [['кусок', 40]]],
+  ['^мороженое', 0, [['шарик', 50], ['порция (2 шарика)', 100], ['вафельный стаканчик', 80]]],
+  ['печенье', 1, [['штука', 12]]],
+  ['^шоколад ', 0, [['долька', 5], ['плитка (90 г)', 90]]],
+  ['^шоколадная паста|шоколадно-ореховая', 0, [['ч. ложка', 8], ['ст. ложка', 20]]],
+  ['^чипсы', 0, [['маленькая пачка', 40], ['средняя пачка', 90]]],
+  ['^попкорн', 0, [['порция', 30], ['стакан', 8]]],
+  ['^молоко|^кефир|^айран|^сливки', 0, [['стакан (250 мл)', 250], ['кружка (300 мл)', 300], ['ст. ложка', 15]]],
+  ['^йогурт|^греческий йогурт', 0, [['стаканчик (125 г)', 125], ['баночка (150 г)', 150], ['ст. ложка', 20]]],
+  ['^творог', 0, [['ст. ложка', 25], ['порция (100 г)', 100], ['пачка (200 г)', 200]]],
+  ['^сыр( |$)|^моцарелла|^брынза', 0, [['ломтик', 20], ['кусочек', 30], ['ст. ложка тёртого', 10]]],
+  ['^сметана', 0, [['ч. ложка', 8], ['ст. ложка', 25]]],
+  ['сливочное масло$|^масло сливочное|гхи', 0, [['ч. ложка', 5], ['ст. ложка', 14], ['кусочек на бутерброд', 10]]],
+  ['^масло|масло$', 0, [['ч. ложка', 5], ['ст. ложка', 14]]],
+  ['^майонез|^кетчуп|^соевый соус|^горчица|^хрен', 0, [['ч. ложка', 8], ['ст. ложка', 17]]],
+  ['^мёд', 0, [['ч. ложка', 7], ['ст. ложка', 21]]],
+  ['^сахар|^стевия', 0, [['кусок рафинада', 5], ['ч. ложка', 5], ['ст. ложка', 15]]],
+  ['^джем|^сироп|^агавовый', 0, [['ч. ложка', 10], ['ст. ложка', 25]]],
+  ['^миндаль( |$)', 0, [['орех', 1.2], ['горсть (30 г)', 30]]],
+  ['^грецкий орех', 0, [['целый орех (ядро)', 5], ['горсть (30 г)', 30]]],
+  ['^арахис( |$)', 0, [['орех', 0.8], ['горсть (30 г)', 30]]],
+  ['^фундук', 0, [['орех', 1.5], ['горсть (30 г)', 30]]],
+  ['^кешью( |$)', 0, [['орех', 1.5], ['горсть (30 г)', 30]]],
+  ['^фисташки', 0, [['орех', 0.7], ['горсть (30 г)', 30]]],
+  ['(арахисовая|миндальная|шоколадная) паста|^кешью паста|^тахини', 0, [['ч. ложка', 8], ['ст. ложка', 16]]],
+  ['семена чиа', 0, [['ч. ложка', 5], ['ст. ложка', 12]]],
+  ['семена льна', 0, [['ч. ложка', 4], ['ст. ложка', 10]]],
+  ['^семечки|^семена', 0, [['ст. ложка', 9], ['горсть (30 г)', 30]]],
+  ['^курага', 1, [['штука', 8]]],
+  ['^изюм', 0, [['ст. ложка', 10], ['горсть (30 г)', 30]]],
+  ['^финики', 1, [['штука', 10]]],
+  ['^финик', 1, [['штука', 10]]],
+  ['^инжир сушёный', 1, [['штука', 20]]],
+  ['^кокосовая стружка', 0, [['ст. ложка', 6]]],
+  ['^кокосовое молоко|^кокосовая вода|^соевое молоко', 0, [['стакан (250 мл)', 250], ['ст. ложка', 15]]],
+  ['^кока-кола', 0, [['стакан (250 мл)', 250], ['банка (330 мл)', 330], ['бутылка (500 мл)', 500]]],
+  ['сок$', 0, [['стакан (250 мл)', 250], ['пакет (200 мл)', 200]]],
+  ['^кофе|^чай', 0, [['чашка (200 мл)', 200], ['кружка (300 мл)', 300]]],
+  ['^латте', 0, [['чашка (250 мл)', 250], ['большая чашка (350 мл)', 350]]],
+  ['^пиво', 0, [['бокал (330 мл)', 330], ['бутылка (500 мл)', 500]]],
+  ['^вино', 0, [['бокал (150 мл)', 150]]],
+  ['^водка', 0, [['рюмка (50 мл)', 50]]],
+  ['^протеин', 0, [['мерная ложка', 30], ['порция (2 ложки)', 60]]],
+  ['^креатин', 0, [['ч. ложка', 5]]],
+  ['^какао-порошок', 0, [['ч. ложка', 3], ['ст. ложка', 8]]],
+  ['^мука|^крахмал', 0, [['ст. ложка', 10], ['стакан (250 мл)', 130]]],
+  ['^соль', 0, [['щепотка', 1], ['ч. ложка', 6]]],
+  ['^корица|^куркума|^паприка|перец молотый|^имбирь молотый', 0, [['щепотка', 0.5], ['ч. ложка', 3]]],
+  ['^чеснок свежий', 0, [['зубчик', 5], ['головка', 40]]],
+  ['^имбирь свежий', 0, [['ломтик', 3], ['ч. ложка тёртого', 5]]],
+  ['^овсяные хлопья|^овсянка «геркулес»|^мюсли', 0, [['ст. ложка', 10], ['порция (40 г)', 40], ['стакан (250 мл)', 90]]],
+  ['(макарон|спагетти|лапша).* сух', 0, [['порция сухих (80 г)', 80]]],
+  ['сух(ая|ой|ие)$', 0, [['ст. ложка', 20], ['порция сухой крупы (60 г)', 60], ['стакан (250 мл)', 200]]],
+  ['^тофу', 0, [['ломтик', 50], ['порция (100 г)', 100]]],
+  ['^хумус', 0, [['ст. ложка', 30]]],
+  ['^креветк', 0, [['креветка средняя', 12], ['порция (100 г)', 100]]],
+  ['^крабовые палочки', 1, [['палочка', 15]]],
+  ['^икра (красная|чёрная)', 0, [['ч. ложка', 6], ['ст. ложка', 18]]],
+  ['^(чеснок|лук|укроп|петрушка) сушён', 0, [['щепотка', 1], ['ч. ложка', 3]]],
+  ['^разрыхлитель|^сода|^желатин|^агар', 0, [['ч. ложка', 5], ['ст. ложка', 15]]],
+  ['^кедровый орех|^макадамия|^орех пекан|^бразильский орех', 0, [['орех', 3], ['горсть (30 г)', 30]]],
+  ['^чебупели', 1, [['штука', 40]]]
+];
+
+var UNITS_SOUP = [['половник', 150], ['небольшая тарелка', 250], ['тарелка', 350], ['большая тарелка', 450]];
+var UNITS_DISH = [['маленькая порция', 150], ['средняя порция', 250], ['большая порция', 350]];
+var UNITS_SALAD = [['ст. ложка', 25], ['маленькая порция', 100], ['средняя порция', 150], ['большая порция', 250]];
+var UNITS_SIDE = [['ст. ложка', 25], ['маленькая порция', 100], ['средняя порция', 150], ['большая порция', 250]];
+var UNITS_VEG = [['ст. ложка', 25], ['маленькая порция', 100], ['средняя порция', 150], ['большая порция', 200]];
+var UNITS_MEAT = [['ладонь (≈100 г)', 100], ['средний кусок', 150], ['большой кусок', 200]];
+var UNITS_DRINK = [['стакан (250 мл)', 250], ['кружка (300 мл)', 300]];
+
+var unitRe = null;
+
+function catUnits(cat) {
+  if (cat.indexOf('Супы') === 0) { return UNITS_SOUP; }
+  if (cat.indexOf('Блюда: салаты') === 0) { return UNITS_SALAD; }
+  if (cat.indexOf('Каши и гарниры') === 0 || cat.indexOf('Крупы, хлеб') === 0 || cat.indexOf('Бобовые') === 0) { return UNITS_SIDE; }
+  if (cat.indexOf('Овощи') === 0 || cat.indexOf('Гарниры: овощи') === 0) { return UNITS_VEG; }
+  if (cat.indexOf('Мясо') === 0 || cat.indexOf('Птица') === 0 || cat.indexOf('Рыба') === 0 || cat.indexOf('Морепродукты') === 0) { return UNITS_MEAT; }
+  if (cat === 'Напитки') { return UNITS_DRINK; }
+  if (isDishCat(cat)) { return UNITS_DISH; }
+  return null;
+}
+
+function foodUnits(x) {
+  var r = { list: [], pref: false };
+  if (x.ul && x.ug > 0) { r.list.push([x.ul, x.ug]); r.pref = true; }
+  if (!unitRe) {
+    unitRe = [];
+    for (var i = 0; i < FOOD_UNITS.length; i++) { unitRe.push(new RegExp(FOOD_UNITS[i][0])); }
+  }
+  var nm = x.name.toLowerCase();
+  var src = null;
+  var pref = false;
+  for (var j = 0; j < FOOD_UNITS.length; j++) {
+    if (unitRe[j].test(nm)) { src = FOOD_UNITS[j][2]; pref = (FOOD_UNITS[j][1] === 1); break; }
+  }
+  if (!src) { src = catUnits(x.cat); }
+  if (src) {
+    for (var k = 0; k < src.length; k++) { r.list.push(src[k]); }
+    if (!r.pref) { r.pref = pref; }
+  }
+  return r;
+}
+
+function uNum(x) {
+  return String(Math.round(x * 10) / 10);
+}
+
+function foodUnitsLine(x) {
+  var u = foodUnits(x).list;
+  if (u.length === 0) { return ''; }
+  var parts = [];
+  for (var i = 0; i < u.length && i < 2; i++) { parts.push('1 ' + u[i][0] + ' ≈ ' + uNum(u[i][1]) + ' г'); }
+  return parts.join(' · ');
+}
+
+/* Выбор единицы в форме приёма пищи. prefix: 'f' (тренер) или 'pf' (клиент) */
+
+function fillUnitSelect(prefix, food) {
+  var u = foodUnits(food);
+  var sel = document.getElementById(prefix + '-unit');
+  var html = '<option value="-1">граммы (г)</option>';
+  for (var i = 0; i < u.list.length; i++) {
+    html += '<option value="' + i + '">1 ' + esc(u.list[i][0]) + ' ≈ ' + uNum(u.list[i][1]) + ' г</option>';
+  }
+  sel.innerHTML = html;
+  if (u.pref && u.list.length > 0) {
+    sel.value = '0';
+    document.getElementById(prefix + '-grams').value = '1';
+  } else {
+    sel.value = '-1';
+    document.getElementById(prefix + '-grams').value = '100';
+  }
+  updateQtyLabel(prefix);
+}
+
+function updateQtyLabel(prefix) {
+  var ui = parseInt(document.getElementById(prefix + '-unit').value, 10);
+  document.getElementById(prefix + '-qty-label').innerHTML = (ui >= 0) ? 'Сколько штук или порций (можно дробно, например 0.5)' : 'Вес порции, г';
+}
+
+function onUnitChange(prefix, food) {
+  var ui = parseInt(document.getElementById(prefix + '-unit').value, 10);
+  var inp = document.getElementById(prefix + '-grams');
+  if (ui >= 0) { inp.value = '1'; } else { inp.value = '100'; }
+  updateQtyLabel(prefix);
+}
+
+function readFoodAmount(prefix, food) {
+  var qty = parseFloat(document.getElementById(prefix + '-grams').value) || 0;
+  var ui = parseInt(document.getElementById(prefix + '-unit').value, 10);
+  var u = foodUnits(food).list;
+  if (ui >= 0 && u[ui]) {
+    var g = Math.round(qty * u[ui][1] * 10) / 10;
+    return { g: g, text: uNum(qty) + ' × ' + u[ui][0] + ' (' + uNum(g) + ' г)' };
+  }
+  return { g: qty, text: uNum(qty) + ' г' };
+}
+
 function seedFoods() {
   for (var i = 0; i < FOOD_DATA.length; i++) {
     var items = FOOD_DATA[i][2];
@@ -3461,7 +3721,7 @@ function renderFoods() {
       for (var m = 0; m < items.length; m++) {
         var x = items[m];
         html += '<div class="row" style="align-items:center;">' + lead(art(foodArtKind(x.cat), 44)) + '<div class="row-info"><div class="row-name" style="white-space:normal;">' + esc(x.name) + '</div>' +
-          '<div class="row-sub">' + foodMacros(x) + '</div></div>' +
+          '<div class="row-sub">' + foodMacros(x) + '</div>' + (foodUnitsLine(x) !== '' ? '<div class="row-sub">' + esc(foodUnitsLine(x)) + '</div>' : '') + '</div>' +
           '<div class="time-badge" style="margin:0 ' + (x.custom ? '8' : '0') + 'px 0 8px;text-align:right;white-space:nowrap;">' + x.kcal + '<span style="font-size:11px;font-weight:600;"> ккал</span></div>' +
           (x.custom ? '<button class="del-x" onclick="deleteFood(' + x.id + ')">✕</button>' : '') + '</div>';
       }
@@ -3483,9 +3743,12 @@ function addFood() {
   err.innerHTML = '';
   var cat = document.getElementById('fd-cat').value || MY_FOODS;
   foods.push({ id: nextFoodId, name: name, cat: cat, kcal: kcal, p: parseFloat(document.getElementById('fd-p').value) || 0,
-    f: parseFloat(document.getElementById('fd-f').value) || 0, c: parseFloat(document.getElementById('fd-c').value) || 0, custom: true });
+    f: parseFloat(document.getElementById('fd-f').value) || 0, c: parseFloat(document.getElementById('fd-c').value) || 0, custom: true,
+    ul: trimStr(document.getElementById('fd-ul').value), ug: parseFloat(document.getElementById('fd-ug').value) || 0 });
   nextFoodId = nextFoodId + 1;
   foodOpen[cat] = true;
+  document.getElementById('fd-ul').value = '';
+  document.getElementById('fd-ug').value = '';
   document.getElementById('fd-name').value = '';
   document.getElementById('fd-kcal').value = '';
   document.getElementById('fd-p').value = '';
@@ -3537,7 +3800,7 @@ function pickFood(id) {
   if (!selFood) { return; }
   document.getElementById('f-search').value = '';
   document.getElementById('f-results').innerHTML = '';
-  document.getElementById('f-grams').value = '100';
+  fillUnitSelect('f', selFood);
   document.getElementById('f-selected').style.display = 'block';
   document.getElementById('f-sel-name').innerHTML = esc(selFood.name);
   document.getElementById('f-sel-sub').innerHTML = 'На 100 г: ' + selFood.kcal + ' ккал, ' + foodMacros(selFood);
@@ -3546,12 +3809,13 @@ function pickFood(id) {
 
 function recalcFood() {
   if (!selFood) { return; }
-  var g = parseFloat(document.getElementById('f-grams').value) || 0;
+  var am = readFoodAmount('f', selFood);
+  var g = am.g;
   var kcal = Math.round(selFood.kcal * g / 100);
   var p = r1(selFood.p * g / 100);
   var f = r1(selFood.f * g / 100);
   var c = r1(selFood.c * g / 100);
-  document.getElementById('m-text').value = selFood.name + ', ' + g + ' г';
+  document.getElementById('m-text').value = selFood.name + ', ' + am.text;
   document.getElementById('m-kcal').value = String(kcal);
   document.getElementById('m-prot').value = String(p);
   document.getElementById('m-fat').value = String(f);
@@ -4367,7 +4631,7 @@ function cabinetObj(c) {
       for (k = 0; k < (w.planSets || []).length; k++) { ps.push(setPack(w.planSets[k])); }
       x.push([w.name, w.planText || '', ss, ps, groupIndexOf(w.name)]);
     }
-    items.push({ d: list[i].date, t: list[i].time, s: stCodes[list[i].status] || 'p', x: x });
+    items.push({ d: list[i].date, t: list[i].time, s: stCodes[list[i].status] || 'p', x: x, u: list[i].dur || 0, f: (list[i].status === 'done') ? trainFocus(list[i]) : '' });
   }
   var total = 0;
   for (i = 0; i < purchases.length; i++) { if (purchases[i].clientId === c.id) { total = total + purchases[i].sessions; } }
@@ -4571,7 +4835,7 @@ function buildMe(o, old) {
       for (k = 0; k < (src[j][3] || []).length; k++) { ps.push(setUnpack(src[j][3][k])); }
       x.push({ n: src[j][0], p: src[j][1], s: ss, ps: ps, gi: src[j][4] });
     }
-    tr.push({ d: items[i].d, t: items[i].t, s: stNames[items[i].s] || 'planned', x: x });
+    tr.push({ d: items[i].d, t: items[i].t, s: stNames[items[i].s] || 'planned', x: x, u: items[i].u || 0, f: items[i].f || '' });
   }
   var nm = { v: 1, tok: old ? (old.tok || '') : '', cabAt: old ? (old.cabAt || '') : '', dels: old ? (old.dels || []) : [], cid: o.id, name: o.n, phone: o.ph || '', age: o.a || '', height: o.h || '', weight: o.w || '', type: o.ty || '', goal: o.g || '',
     m: m, ab: o.ab || 0, nut: o.nu || null, tr: tr, meals: old ? old.meals : [], dataEdited: false, dataSent: true, updated: todayKey() };
@@ -4839,13 +5103,23 @@ function ptProgramHtml(it) {
   return h;
 }
 
+var ptDoneNo = {};
+
 function ptRowHtml(i) {
   var it = me.tr[i];
   var open = (ptOpen === i);
   var cls = (it.s === 'done') ? 'badge-ok' : ((it.s === 'planned') ? 'muted' : 'badge-wait');
+  var head;
+  if (it.s === 'done' && ptDoneNo[i]) {
+    head = '<div class="row-name">Тренировка ' + ptDoneNo[i] + '</div>' +
+      '<div class="row-sub">' + dayShort[weekdayOf(it.d)] + ', ' + esc(it.u > 0 ? it.t + '–' + addMinutes(it.t, it.u) + ', ' + it.u + ' мин' : it.t) + '</div>' +
+      (it.f ? '<div class="row-sub">Тренировали: ' + esc(it.f) + '</div>' : '');
+  } else {
+    head = '<div class="row-name">' + dayShort[weekdayOf(it.d)] + ', ' + esc(it.t) + '</div>';
+  }
   return '<div class="card" style="padding:12px 14px;margin-bottom:10px;"><button class="row-btn" style="display:flex;align-items:center;width:100%;min-height:48px;" onclick="ptToggle(' + i + ')">' +
     '<div class="time-badge" style="min-width:62px;">' + formatDate(it.d).slice(0, 5) + '</div>' +
-    '<div class="row-info"><div class="row-name">' + dayShort[weekdayOf(it.d)] + ', ' + esc(it.t) + '</div>' +
+    '<div class="row-info">' + head +
     '<div class="row-sub"><span class="' + cls + '">' + statusLabel(it.s) + '</span>' + (it.x && it.x.length > 0 ? ', упражнений: ' + it.x.length : '') + '</div></div>' +
     '<div class="muted" style="font-size:18px;padding:0 6px;">' + (open ? '▴' : '▾') + '</div></button>' + (open ? ptProgramHtml(it) : '') + '</div>';
 }
@@ -4877,6 +5151,11 @@ function ptRenderTrainings() {
     if (x > y) { return 1; }
     return 0;
   });
+  ptDoneNo = {};
+  var dn = 0;
+  for (i = 0; i < idx.length; i++) {
+    if (me.tr[idx[i]].s === 'done') { dn = dn + 1; ptDoneNo[idx[i]] = dn; }
+  }
   var up = [];
   var hist = [];
   for (i = 0; i < idx.length; i++) {
@@ -5025,7 +5304,7 @@ function ptPickFood(id) {
   if (!ptSelFood) { return; }
   document.getElementById('pf-search').value = '';
   document.getElementById('pf-results').innerHTML = '';
-  document.getElementById('pf-grams').value = '100';
+  fillUnitSelect('pf', ptSelFood);
   document.getElementById('pf-selected').style.display = 'block';
   document.getElementById('pf-sel-name').innerHTML = esc(ptSelFood.name);
   document.getElementById('pf-sel-sub').innerHTML = 'На 100 г: ' + ptSelFood.kcal + ' ккал, ' + foodMacros(ptSelFood);
@@ -5034,12 +5313,13 @@ function ptPickFood(id) {
 
 function ptRecalc() {
   if (!ptSelFood) { return; }
-  var g = parseFloat(document.getElementById('pf-grams').value) || 0;
+  var am = readFoodAmount('pf', ptSelFood);
+  var g = am.g;
   var kcal = Math.round(ptSelFood.kcal * g / 100);
   var p = r1(ptSelFood.p * g / 100);
   var f = r1(ptSelFood.f * g / 100);
   var c = r1(ptSelFood.c * g / 100);
-  document.getElementById('pf-text').value = ptSelFood.name + ', ' + g + ' г';
+  document.getElementById('pf-text').value = ptSelFood.name + ', ' + am.text;
   document.getElementById('pf-kcal').value = String(kcal);
   document.getElementById('pf-p').value = String(p);
   document.getElementById('pf-f').value = String(f);
@@ -5343,7 +5623,7 @@ function programListHtml(tid) {
   html += '<select class="input" style="margin-top:14px;" id="pl-' + tid + '" onchange="fillFromLibrary(\'pl-' + tid + '\',\'pn-' + tid + '\')">' + libraryOptions(t ? t.clientId : 0) + '</select>' +
     '<input class="input" type="text" id="pn-' + tid + '" placeholder="Или введите название упражнения" style="margin-top:8px;">' +
     '<button class="small-btn" style="margin-top:8px;width:100%;min-height:44px;" onclick="addExToTraining(' + tid + ')">+ Добавить упражнение</button>' +
-    '<div class="error" id="pe-' + tid + '"></div>';
+    '<div class="error" id="pe-' + tid + '"></div>' + finishBoxHtml(t);
   return html;
 }
 
@@ -5679,7 +5959,8 @@ function renderWorkouts() {
     for (var q = 0; q < workouts.length; q++) { if (workouts[q].trainingId === t.id) { cnt = cnt + 1; } }
     html += '<div class="card" style="padding:12px 18px;margin-bottom:10px;"><button class="row-btn" style="display:flex;align-items:center;width:100%;min-height:52px;" onclick="pickTraining(' + t.id + ')">' +
       '<div class="row-info"><div class="row-name">Тренировка ' + (j + 1) + '</div>' +
-      '<div class="row-sub">' + formatDate(t.date) + ', ' + esc(t.time) + (cnt > 0 ? ', упражнений: ' + cnt : '') + '</div></div>' +
+      '<div class="row-sub">' + formatDate(t.date) + ', ' + esc(trainRange(t)) + (cnt > 0 ? ', упражнений: ' + cnt : '') + '</div>' +
+      (trainFocus(t) !== '' ? '<div class="row-sub">Тренировали: ' + esc(trainFocus(t)) + '</div>' : '') + '</div>' +
       '<div class="muted" style="font-size:18px;">' + (open ? '▴' : '▾') + '</div></button>' + (open ? programReadHtml(t.id) : '') + '</div>';
   }
   document.getElementById('workout-list').innerHTML = html;
@@ -7988,10 +8269,30 @@ function normPlanItem(it) {
   return it;
 }
 
+function planFinish(i) {
+  var c = findClientById(detailId);
+  if (!c) { return; }
+  c.plan[planDay].items[i].fin = true;
+  renderPlan();
+}
+
+function planReopen(i) {
+  var c = findClientById(detailId);
+  if (!c) { return; }
+  c.plan[planDay].items[i].fin = false;
+  renderPlan();
+}
+
 function planItemCardHtml(i) {
   var c = findClientById(detailId);
   var it = normPlanItem(c.plan[planDay].items[i]);
   var ps = it.planSets;
+  if (it.fin) {
+    return '<div class="card" style="background:var(--field);box-shadow:none;margin:10px 0 0 0;"><div style="display:flex;align-items:center;">' + lead(exThumb(it.name, 40)) +
+      '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(it.name) + '</div>' +
+      '<div class="row-sub green">✓ Завершено · подходов: ' + ps.length + '</div>' + (it.rest ? '<div class="row-sub">Отдых: ' + it.rest + ' сек</div>' : '') + '</div>' +
+      '<button class="small-btn" onclick="planReopen(' + i + ')">Открыть</button></div></div>';
+  }
   var h = '<div class="card" style="background:var(--field);box-shadow:none;margin:10px 0 0 0;"><div style="display:flex;align-items:center;">' + lead(exThumb(it.name, 48)) +
     '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(it.name) + '</div>' +
     '<div class="row-sub">Подходов: ' + ps.length + restLine(it.rest) + '</div></div>' +
@@ -8008,7 +8309,8 @@ function planItemCardHtml(i) {
     commentHtml(isCardioName(it.name), 'pw-sx-' + i) +
     '<button class="add-btn" style="height:48px;margin-top:10px;font-size:16px;" onclick="addWeekSet(' + i + ')">+ Добавить подход</button>' +
     (ps.length > 0 ? '<button class="small-btn" style="margin-top:8px;width:100%;min-height:42px;" onclick="repeatWeekSet(' + i + ')">Повторить прошлый подход</button>' : '') +
-    '<div class="error" id="pw-se-' + i + '"></div></div>';
+    '<div class="error" id="pw-se-' + i + '"></div>' +
+    (ps.length > 0 ? '<button class="big-btn big-green" style="margin:10px 0 0 0;" onclick="planFinish(' + i + ')">Завершить упражнение</button>' : '') + '</div>';
   return h;
 }
 
@@ -8070,6 +8372,181 @@ function deletePlanItem(index) {
   c.plan[planDay].items.splice(index, 1);
   renderPlan();
 }
+
+/* ---------- Завершение тренировки: что тренировали, время и длительность ---------- */
+
+function addMinutes(time, m) {
+  var p = String(time || '0:0').split(':');
+  var tot = (parseInt(p[0], 10) * 60 + (parseInt(p[1], 10) || 0) + m) % 1440;
+  return pad(Math.floor(tot / 60)) + ':' + pad(tot % 60);
+}
+
+function lowerRest(parts) {
+  var out = [];
+  for (var i = 0; i < parts.length; i++) {
+    out.push(i === 0 ? parts[i] : parts[i].charAt(0).toLowerCase() + parts[i].slice(1));
+  }
+  return out.join(', ');
+}
+
+function trainFocusAuto(tid) {
+  var gs = [];
+  var names = [];
+  for (var i = 0; i < workouts.length; i++) {
+    var w = workouts[i];
+    if (w.trainingId !== tid) { continue; }
+    var gi = groupIndexOf(w.name);
+    var gn = (gi >= 0 && gi < groups.length) ? groups[gi] : '';
+    if (gn !== '' && gn !== 'Другое' && gs.indexOf(gn) < 0) { gs.push(gn); }
+    if (names.length < 3 && names.indexOf(w.name) < 0) { names.push(w.name); }
+  }
+  return gs.length > 0 ? lowerRest(gs) : lowerRest(names);
+}
+
+function trainFocus(t) {
+  var f = trimStr(t.focus || '');
+  return f !== '' ? f : trainFocusAuto(t.id);
+}
+
+function trainRange(t) {
+  if (t.dur > 0) { return t.time + '–' + addMinutes(t.time, t.dur) + ', ' + t.dur + ' мин'; }
+  return t.time;
+}
+
+function defaultDur(t) {
+  if (t.date === todayKey()) {
+    var now = new Date();
+    var p = String(t.time).split(':');
+    var d = now.getHours() * 60 + now.getMinutes() - (parseInt(p[0], 10) * 60 + (parseInt(p[1], 10) || 0));
+    if (d >= 15 && d <= 180) { return Math.round(d / 5) * 5; }
+  }
+  return 60;
+}
+
+function tfDraft(tid) {
+  var t = findTrainingById(tid);
+  var a = document.getElementById('tf-' + tid);
+  var b = document.getElementById('td-' + tid);
+  if (!t || !a || !b) { return; }
+  t.fcD = a.value;
+  t.duD = b.value;
+}
+
+function finishBoxHtml(t) {
+  if (!t) { return ''; }
+  var h = '<div class="card" style="background:var(--field);box-shadow:none;margin:14px 0 0 0;">';
+  if (t.fin && t.status === 'done') {
+    var fc = trainFocus(t);
+    h += '<div class="row-name green">✓ Тренировка завершена</div>' +
+      '<div class="row-sub">' + esc(t.time) + (t.dur > 0 ? '–' + addMinutes(t.time, t.dur) + ', ' + t.dur + ' мин' : '') + (fc !== '' ? ' · ' + esc(fc) : '') + '</div>' +
+      '<button class="small-btn" style="margin-top:8px;width:100%;min-height:42px;" onclick="reopenTraining(' + t.id + ')">Изменить</button>';
+  } else {
+    var fv = (t.fcD !== undefined) ? t.fcD : (t.focus || trainFocusAuto(t.id));
+    var dv = (t.duD !== undefined && t.duD !== '') ? t.duD : (t.dur || defaultDur(t));
+    h += '<div class="sec-title" style="margin-top:0;">Завершение тренировки</div>' +
+      '<div class="label">Что тренировали</div>' +
+      '<input class="input" type="text" id="tf-' + t.id + '" value="' + esc(fv) + '" placeholder="Например: грудь, трицепс" oninput="tfDraft(' + t.id + ')">' +
+      '<div class="label">Длительность, мин</div>' +
+      '<input class="input" type="number" inputmode="numeric" id="td-' + t.id + '" value="' + esc(dv) + '" oninput="tfDraft(' + t.id + ')">' +
+      '<button class="big-btn big-green" style="margin:10px 0 0 0;" onclick="finishTraining(' + t.id + ')">Завершить тренировку</button>' +
+      '<div class="error" id="te-' + t.id + '"></div>';
+  }
+  return h + '</div>';
+}
+
+function finishTraining(tid) {
+  var t = findTrainingById(tid);
+  var err = document.getElementById('te-' + tid);
+  if (!t) { return; }
+  var dur = parseInt(document.getElementById('td-' + tid).value, 10);
+  if (!(dur >= 1 && dur <= 600)) { err.innerHTML = 'Укажите длительность в минутах'; return; }
+  t.focus = trimStr(document.getElementById('tf-' + tid).value);
+  t.dur = dur;
+  t.fin = true;
+  t.fcD = undefined;
+  t.duD = undefined;
+  if (t.status !== 'done') { t.status = 'done'; t.sick = false; t.markedAt = todayKey(); }
+  renderCalendar();
+  renderDay();
+}
+
+function reopenTraining(tid) {
+  var t = findTrainingById(tid);
+  if (!t) { return; }
+  t.fin = false;
+  t.fcD = t.focus || '';
+  t.duD = t.dur ? String(t.dur) : '';
+  renderDay();
+}
+
+function gsDraftIn() {
+  var a = document.getElementById('gf-fc');
+  var b = document.getElementById('gf-du');
+  if (a) { gsFin.fc = a.value; }
+  if (b) { gsFin.du = b.value; }
+}
+
+function gsFinishBoxHtml(g, items, dq) {
+  var first = null;
+  for (var i = 0; i < items.length; i++) { if (items[i].status === 'done') { first = items[i]; break; } }
+  var h = '<div class="card" style="background:var(--field);box-shadow:none;margin:12px 0 0 0;">';
+  if (first && first.fin) {
+    var fc = trainFocus(first);
+    h += '<div class="row-name green">✓ Тренировка завершена</div>' +
+      '<div class="row-sub">' + esc(first.time) + (first.dur > 0 ? '–' + addMinutes(first.time, first.dur) + ', ' + first.dur + ' мин' : '') + (fc !== '' ? ' · ' + esc(fc) : '') + '</div>' +
+      '<button class="small-btn" style="margin-top:8px;width:100%;min-height:42px;" onclick="gsReopenFin(' + dq + ')">Изменить</button>';
+  } else {
+    var wdN = weekdayOf(items[0].date);
+    var theme = (g.themes && g.themes[wdN]) ? g.themes[wdN] : '';
+    var ref = first || items[0];
+    var fv = (gsFin.fc !== null) ? gsFin.fc : (theme !== '' ? theme : trainFocusAuto(ref.id));
+    var dv = (gsFin.du !== null) ? gsFin.du : String(defaultDur(items[0]));
+    h += '<div class="sec-title" style="margin-top:0;">Завершение тренировки</div>' +
+      '<div class="label">Что тренировали</div>' +
+      '<input class="input" type="text" id="gf-fc" value="' + esc(fv) + '" placeholder="Например: круговая, пресс" oninput="gsDraftIn()">' +
+      '<div class="label">Длительность, мин</div>' +
+      '<input class="input" type="number" inputmode="numeric" id="gf-du" value="' + esc(dv) + '" oninput="gsDraftIn()">' +
+      '<div class="row-sub" style="font-size:13px;">Запишется участникам, которых вы отметили «Пришёл».</div>' +
+      '<button class="big-btn big-green" style="margin:10px 0 0 0;" onclick="gsFinishTraining(' + dq + ')">Завершить тренировку</button>' +
+      '<div class="error" id="gf-err"></div>';
+  }
+  return h + '</div>';
+}
+
+function gsFinishTraining(gid, date, time) {
+  var err = document.getElementById('gf-err');
+  var dur = parseInt(document.getElementById('gf-du').value, 10);
+  if (!(dur >= 1 && dur <= 600)) { err.innerHTML = 'Укажите длительность в минутах'; return; }
+  var fc = trimStr(document.getElementById('gf-fc').value);
+  var n = 0;
+  for (var i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.groupId === gid && t.date === date && t.time === time && t.status === 'done') {
+      t.focus = fc;
+      t.dur = dur;
+      t.fin = true;
+      n = n + 1;
+    }
+  }
+  if (n === 0) { err.innerHTML = 'Сначала отметьте, кто пришёл'; return; }
+  gsFin = { fc: null, du: null };
+  gsMsg = '';
+  renderDay();
+}
+
+function gsReopenFin(gid, date, time) {
+  for (var i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.groupId === gid && t.date === date && t.time === time && t.fin) {
+      t.fin = false;
+      if (gsFin.fc === null) { gsFin.fc = t.focus || ''; }
+      if (gsFin.du === null) { gsFin.du = t.dur ? String(t.dur) : ''; }
+    }
+  }
+  renderDay();
+}
+
+var gsFin = { fc: null, du: null };
 
 function doneTrainings(clientId) {
   var list = [];
@@ -8302,7 +8779,7 @@ function collectData() {
     else if (e.photo) { exPhotos[e.name] = e.photo; }
   }
   for (i = 0; i < foods.length; i++) {
-    if (foods[i].custom) { foodCustom.push({ name: foods[i].name, cat: foods[i].cat, kcal: foods[i].kcal, p: foods[i].p, f: foods[i].f, c: foods[i].c }); }
+    if (foods[i].custom) { foodCustom.push({ name: foods[i].name, cat: foods[i].cat, kcal: foods[i].kcal, p: foods[i].p, f: foods[i].f, c: foods[i].c, ul: foods[i].ul || '', ug: foods[i].ug || 0 }); }
   }
   return { app: 'fitcoach', v: 1, clients: clients, trainings: trainings, nextClientId: nextClientId, nextTrainingId: nextTrainingId,
     workouts: workouts, meals: meals, nextWorkoutId: nextWorkoutId, nextMealId: nextMealId, purchases: purchases,
@@ -8358,7 +8835,7 @@ function applyData(d) {
   var fc = asArray(d.foodCustom);
   for (i = 0; i < fc.length; i++) {
     if (!fc[i] || !fc[i].name) { continue; }
-    foods.push({ id: nextFoodId, name: fc[i].name, cat: fc[i].cat, kcal: fc[i].kcal, p: fc[i].p, f: fc[i].f, c: fc[i].c, custom: true });
+    foods.push({ id: nextFoodId, name: fc[i].name, cat: fc[i].cat, kcal: fc[i].kcal, p: fc[i].p, f: fc[i].f, c: fc[i].c, custom: true, ul: fc[i].ul || '', ug: fc[i].ug || 0 });
     nextFoodId = nextFoodId + 1;
   }
 }
@@ -8525,7 +9002,7 @@ function restoreDeviceCopy() {
   var raw = '';
   try { raw = localStorage.getItem(DB_KEY); } catch (e) { }
   if (raw) askRestore(raw);
-  else document.getElementById('db-copy-msg').textContent = 'На этом устройстве ещё нет копии этого кабинета.';
+  else { showConfirm('<div class="db-msg" style="color:var(--danger);">На этом устройстве копии нет: здесь сохранены только новые данные. Если приложение добавляли на рабочий стол заново, старые данные остались в прежней иконке или в Safari. Откройте их там и нажмите «Скачать копию».</div>'); }
 }
 
 function restoreAuto() {
@@ -8539,11 +9016,18 @@ function showConfirm(html) {
   var b = document.getElementById('db-confirm');
   b.innerHTML = html;
   b.style.display = 'block';
+  try { b.scrollIntoView({ block: 'center' }); } catch (e) { }
 }
 
 function askRestore(text) {
   var d = null;
-  try { d = JSON.parse(trimStr(text)); } catch (e) { d = null; }
+  var perr = '';
+  try { d = JSON.parse(trimStr(text)); } catch (e) { d = null; perr = String(e && e.message ? e.message : e); }
+  if (!d && trimStr(text).indexOf('"app":"fitcoach"') > -1) {
+    var tl = trimStr(text).length;
+    showConfirm('<div class="db-msg" style="color:var(--danger);">Копия повреждена или обрезана: получено ' + tl + ' символов, а конец текста потерян. Копия с фото очень большая, и при пересылке текстом она обрезается. Скачайте копию файлом («Скачать копию» на старом устройстве) и выберите её кнопкой «Выбрать файл».</div>');
+    return;
+  }
   if (!d || d.app !== 'fitcoach' || !d.clients) {
     showConfirm('<div class="db-msg" style="color:var(--danger);">Это не похоже на копию FitCoach. Проверьте, что текст скопирован целиком.</div>');
     return;
@@ -9393,6 +9877,13 @@ function groupProgramHtml(g) {
   if (g.program.length === 0) { h += '<div class="row-sub">Добавьте упражнения: подходы, повторения, вес и отдых. Программа записывается участникам в графике.</div>'; }
   for (var i = 0; i < g.program.length; i++) {
     var it = gpNorm(g.program[i]), ps = it.planSets;
+    if (it.fin) {
+      h += '<div class="card" style="background:var(--field);box-shadow:none;margin:10px 0 0 0;"><div style="display:flex;align-items:center;">' + lead(exThumb(it.name, 40)) +
+        '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(it.name) + '</div>' +
+        '<div class="row-sub green">✓ Завершено · ' + (it.day >= 0 ? DAY_SHORT[it.day] + ' · ' : 'каждое занятие · ') + 'подходов: ' + ps.length + '</div></div>' +
+        '<button class="small-btn" onclick="gpReopen(' + i + ')">Открыть</button></div></div>';
+      continue;
+    }
     h += '<div class="card" style="background:var(--field);box-shadow:none;margin:10px 0 0 0;"><div style="display:flex;align-items:center;">' + lead(exThumb(it.name, 44)) +
       '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(it.name) + '</div>' +
       '<div class="row-sub">' + (it.day >= 0 ? DAY_SHORT[it.day] + ' · ' : 'Каждое занятие · ') + 'подходов: ' + ps.length + restLine(it.rest) + '</div></div>' +
@@ -9408,7 +9899,8 @@ function groupProgramHtml(g) {
       '<input class="input" type="text" id="gp-sx-' + i + '" placeholder="Время или комментарий, например 3 мин" style="margin-top:8px;">' +
       '<button class="add-btn" style="height:44px;margin-top:8px;font-size:15px;" onclick="gpAddSet(' + i + ')">+ Добавить подход</button>' +
       (ps.length > 0 ? '<button class="small-btn" style="margin-top:6px;width:100%;min-height:40px;" onclick="gpRepeat(' + i + ')">Повторить прошлый подход</button>' : '') +
-      '<div class="error" id="gp-se-' + i + '"></div></div>';
+      '<div class="error" id="gp-se-' + i + '"></div>' +
+      (ps.length > 0 ? '<button class="big-btn big-green" style="margin:10px 0 0 0;" onclick="gpFinish(' + i + ')">Завершить упражнение</button>' : '') + '</div>';
   }
   h += '<div class="label">Новое упражнение</div><select class="input" id="g-lib" onchange="fillFromLibrary(\'g-lib\',\'g-ex-name\')">' + groupLibOptions() + '</select>' +
     '<div class="label">День недели</div>' + gpDaySelect('g-ex-day') +
@@ -9450,6 +9942,10 @@ function gpRepeat(i) {
   renderGroup();
 }
 
+function gpFinish(i) { var g = groupById(curGroup); if (g && g.program[i]) { g.program[i].fin = true; renderGroup(); } }
+
+function gpReopen(i) { var g = groupById(curGroup); if (g && g.program[i]) { g.program[i].fin = false; renderGroup(); } }
+
 function gpDelSet(i, k) { var it = gpItem(i); if (it) { it.planSets.splice(k, 1); renderGroup(); } }
 
 function gpDel(i) { var g = groupById(curGroup); if (g) { g.program.splice(i, 1); renderGroup(); } }
@@ -9478,7 +9974,8 @@ function gsExDetailHtml(g, i, dq) {
     '<div class="row-sub">Можно заполнить только нужное: например, одно время.</div>' +
     '<button class="small-btn ok" style="min-height:44px;width:100%;margin-top:6px;" onclick="gsAddSet(' + dq + ',' + i + ')">+ Добавить подход</button>' +
     (ps.length > 0 ? '<button class="small-btn" style="min-height:40px;width:100%;margin-top:6px;" onclick="gsRepeatSet(' + dq + ',' + i + ')">Повторить прошлый подход</button>' : '') +
-    '<div class="error" id="gse-err"></div></div>';
+    '<div class="error" id="gse-err"></div>' +
+    (ps.length > 0 ? '<button class="big-btn big-green" style="margin:10px 0 0 0;" onclick="gsFinishEx(' + dq + ',' + i + ')">Завершить упражнение</button>' : '') + '</div>';
   return h;
 }
 
@@ -9573,6 +10070,20 @@ function gsToggleEx(gid, date, time, name) {
       if (workouts[j].trainingId === items[i].id && workouts[j].name === name) { workouts[j].fin = nd; }
     }
   }
+  gsMsg = '';
+  renderDay();
+}
+
+function gsFinishEx(gid, date, time, i) {
+  var g = groupById(gid);
+  if (!g || !g.program[i]) { return; }
+  var items = [], k;
+  for (k = 0; k < trainings.length; k++) {
+    if (trainings[k].groupId === gid && trainings[k].date === date && trainings[k].time === time) { items.push(trainings[k]); }
+  }
+  var nm = gpNorm(g.program[i]).name;
+  if (!gsExDone(nm, items)) { gsToggleEx(gid, date, time, nm); }
+  gsOpenEx = -1;
   gsMsg = '';
   renderDay();
 }
@@ -10044,6 +10555,7 @@ function groupSessionHtml(key, items) {
     }
     h += '<button class="small-btn" style="min-height:44px;width:100%;margin-top:6px;" onclick="openGroup(' + g.id + ')">Подходы, повторы и отдых: в разделе группы</button>';
     if (gsMsg !== '') { h += '<div class="row-sub green" style="margin-top:6px;">' + gsMsg + '</div>'; }
+    h += gsFinishBoxHtml(g, items, dq);
     h += '<div class="grid2" style="margin-top:10px;"><button class="small-btn" style="min-height:44px;" onclick="gMarkAll(' + g.id + ',\'' + items[0].date + '\',\'' + items[0].time + '\')">Все пришли</button>' +
       '<button class="small-btn" style="min-height:44px;" onclick="openGroup(' + g.id + ')">Открыть группу</button></div></div>';
   }
@@ -10051,6 +10563,7 @@ function groupSessionHtml(key, items) {
 }
 
 function toggleGSess(key) {
+  gsFin = { fc: null, du: null };
   gsMsg = '';
   gsOpenEx = -1;
   openGSess = (openGSess === key) ? '' : key;
@@ -10944,7 +11457,7 @@ var GUIDE_CLIENT = [
   ['Анкета', 'Если тренер прислал ссылку на анкету, откройте её и ответьте на вопросы по шагам кнопками «Далее» и «Назад». В конце анкета уйдёт тренеру сама, если вы открыли личную ссылку. По общей ссылке нажмите «Скопировать анкету» и отправьте текст тренеру.'],
   ['Мой кабинет', 'На первом экране нажмите «Я КЛИЕНТ» и введите код кабинета из сообщения тренера. После входа вы увидите разделы «Мои тренировки», «Мои данные» и «Моё питание».'],
   ['Мои данные', 'Заполните вес и замеры и нажмите «Сохранить». Эти данные нужны тренеру, чтобы видеть ваш прогресс.'],
-  ['Моё питание', 'Добавляйте приёмы пищи через «+ Добавить» и фото кнопкой «Добавить фото». Ошиблись, нажмите «Отменить редактирование».'],
+  ['Моё питание', 'Найдите продукт в базе и выберите, в чём считать: граммы, штуки, ложки, стаканы или порции. Фото блюда можно приложить кнопкой «Добавить фото». Затем «+ Добавить». Ошиблись, нажмите «Отменить редактирование».'],
   ['Отправка тренеру', 'Записи питания и изменения данных уходят тренеру сами, сверху видно «Всё отправлено тренеру». Если связи нет, отправим позже. Кнопка «Отправить тренеру» нужна только для старого кабинета по коду.'],
   ['Новые изменения', 'Если тренер обновил план, нажмите «Обновить» в кабинете.']
 ];
