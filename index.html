@@ -748,8 +748,23 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
   </div>
 </div>
 
+<!-- ЭКРАН: ДОСТУП ЗАКОНЧИЛСЯ -->
+<div id="screen-lock" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:9000;background:var(--bg);overflow:auto;">
+  <div class="wrap" style="padding-top:40px;">
+    <h1 id="lock-title" style="text-align:center;">Доступ закончился</h1>
+    <div class="row-sub" id="lock-text" style="white-space:normal;font-size:16px;margin:10px 0 18px 0;text-align:center;"></div>
+    <div class="sec-title" style="margin-top:0;">Абонементы FitCoach</div>
+    <div id="lock-plans"></div>
+    <div class="card"><div class="row-sub" id="lock-contact" style="white-space:normal;font-size:15px;"></div></div>
+    <button class="big-btn big-green" onclick="lockRecheck()">Я оплатил, проверить доступ</button>
+    <div class="error" id="lock-err"></div>
+    <button class="big-btn big-dark" onclick="lockExit(this)">Выйти</button>
+  </div>
+</div>
+
 <!-- ЭКРАН ТРЕНЕРА -->
 <div id="screen-trainer" class="screen">
+  <div id="access-banner" style="display:none;margin:0;padding:10px 16px;background:var(--warn-bg);color:var(--warn-ink);font-size:14px;text-align:center;"></div>
 
   <!-- Вкладка График -->
   <div id="tab-schedule" class="wrap" style="display:block;">
@@ -1192,6 +1207,19 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
         <button class="small-btn" onclick="guideOpen('trainer')">Открыть инструкцию</button>
       </div>
     </div>
+    <div class="card" id="access-card" style="display:none;">
+      <div class="sec-title" style="margin-top:0;">Доступ к приложению</div>
+      <div class="row-name" id="access-line"></div>
+      <div class="row-sub" id="access-sub" style="white-space:normal;margin-bottom:12px;"></div>
+      <div id="access-plans"></div>
+    </div>
+    <div class="card" id="admin-card" style="display:none;">
+      <div class="sec-title" style="margin-top:0;">Администратор: доступы</div>
+      <div class="row-sub" style="white-space:normal;margin-bottom:10px;">Тренеры, которые вошли в приложение. Пробный период 7 дней, дальше доступ даёте вы.</div>
+      <button class="small-btn ok" onclick="adminLoad()">Обновить список</button>
+      <div class="error" id="admin-err"></div>
+      <div id="admin-list"></div>
+    </div>
     <div class="card" id="push-card">
       <div class="sec-title" style="margin-top:0;">Уведомления на телефоне</div>
       <div class="row-sub">Напоминание о занятии придёт на телефон, даже когда приложение закрыто. На каждом телефоне нажмите «Включить».</div>
@@ -1519,12 +1547,174 @@ function findClientByName(name) {
   return null;
 }
 
+/* ---------- Доступ: пробный период и оплата ---------- */
+
+var PLANS = [
+  { name: '1 день', sub: '24 часа', price: '490 ₸', note: 'Открыть кабинет на один рабочий день', days: 1 },
+  { name: '7 дней', sub: '', price: '1 490 ₸', note: 'Поработать с клиентами в течение недели', days: 7 },
+  { name: '30 дней', sub: '', price: '4 990 ₸', note: 'Основной абонемент для регулярной работы', days: 30, tag: 'Основной' },
+  { name: '3 месяца', sub: '4 330 ₸ в месяц', price: '12 990 ₸', note: 'Экономия 13%', days: 90 },
+  { name: '6 месяцев', sub: '3 832 ₸ в месяц', price: '22 990 ₸', note: 'Экономия 23%', days: 180 },
+  { name: '1 год', sub: '3 333 ₸ в месяц', price: '39 990 ₸', note: 'Экономия 33%', days: 365, tag: 'Самая выгодная цена' }
+];
+
+function plansHtml() {
+  var h = '';
+  for (var i = 0; i < PLANS.length; i++) {
+    var x = PLANS[i];
+    var hot = !!x.tag;
+    h += '<div style="display:flex;align-items:center;gap:12px;padding:14px 16px;margin-bottom:10px;border-radius:18px;background:var(--card);border:' + (hot ? '2px solid var(--accent)' : '1px solid var(--line)') + ';">' +
+      '<div style="flex:1;min-width:0;">' +
+      (hot ? '<div style="display:inline-block;font-size:12px;font-weight:700;color:#14391C;background:var(--accent);border-radius:8px;padding:2px 8px;margin-bottom:4px;">' + esc(x.tag) + '</div>' : '') +
+      '<div class="row-name" style="font-size:18px;">' + esc(x.name) + (x.sub ? ' <span class="muted" style="font-size:13px;font-weight:500;">· ' + esc(x.sub) + '</span>' : '') + '</div>' +
+      '<div class="row-sub" style="white-space:normal;">' + esc(x.note) + '</div></div>' +
+      '<div style="font-size:20px;font-weight:800;white-space:nowrap;color:var(--ink);">' + esc(x.price) + '</div></div>';
+  }
+  return h;
+}
+
+var ACCESS_CONTACT = 'Чтобы продолжить пользоваться FitCoach, оплатите доступ и напишите администратору приложения.';
+
+function accessDateText(iso) {
+  var d = new Date(iso);
+  return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear();
+}
+
+function accessWord(n) {
+  var m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) { return 'день'; }
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) { return 'дня'; }
+  return 'дней';
+}
+
+function showLock() {
+  var a = fitCoachCloud.getAccess ? fitCoachCloud.getAccess() : null;
+  var blocked = a && a.kind === 'blocked';
+  document.getElementById('lock-title').innerHTML = blocked ? 'Доступ отключён' : 'Доступ закончился';
+  document.getElementById('lock-text').innerHTML = blocked ? 'Администратор отключил доступ к приложению.' : 'Пробный период или оплаченный срок закончился. Ваши данные сохранены.';
+  document.getElementById('lock-plans').innerHTML = plansHtml();
+  document.getElementById('lock-contact').innerHTML = esc(ACCESS_CONTACT);
+  document.getElementById('lock-err').innerHTML = '';
+  document.getElementById('screen-role').style.display = 'none';
+  document.getElementById('screen-lock').style.display = 'block';
+}
+
+async function lockRecheck() {
+  var err = document.getElementById('lock-err');
+  err.innerHTML = '';
+  try {
+    var a = await fitCoachCloud.accessRefresh();
+    if (a && a.active) {
+      document.getElementById('screen-lock').style.display = 'none';
+      document.getElementById('screen-role').style.display = 'block';
+      chooseRole('trainer', true);
+      return;
+    }
+    err.innerHTML = 'Доступ пока не включён. Если вы уже оплатили, подождите, пока администратор подтвердит.';
+  } catch (e) {
+    err.innerHTML = 'Не удалось проверить. Проверьте интернет.';
+  }
+}
+
+function lockExit(btn) {
+  document.getElementById('screen-lock').style.display = 'none';
+  document.getElementById('screen-role').style.display = 'block';
+  if (!fitCoachCloud.telegramLaunch && typeof fitCoachWebAuth !== 'undefined' && fitCoachWebAuth.signOut) { fitCoachWebAuth.signOut(btn); }
+}
+
+function accessRender() {
+  var card = document.getElementById('access-card');
+  var adm = document.getElementById('admin-card');
+  var a = (fitCoachCloud.enabled && fitCoachCloud.getAccess) ? fitCoachCloud.getAccess() : null;
+  if (!card) { return; }
+  if (!fitCoachCloud.enabled) { card.style.display = 'none'; adm.style.display = 'none'; return; }
+  if (!a) {
+    card.style.display = 'block';
+    adm.style.display = 'none';
+    var why = fitCoachCloud.getAccess ? (fitCoachCloud.getAccessError() || 'Откройте приложение заново после входа.') : 'На сайте старый файл cloud.js. Загрузите новый cloud.js в GitHub.';
+    if (fitCoachCloud.getAccess && why.indexOf('access_status') >= 0) { why = 'В Supabase не выполнен access-setup.sql. (' + why + ')'; }
+    document.getElementById('access-line').innerHTML = 'Статус доступа не получен';
+    document.getElementById('access-sub').innerHTML = esc(why);
+    document.getElementById('access-plans').innerHTML = fitCoachCloud.getAccess ? '<button class="small-btn ok" onclick="accessRetry()">Проверить снова</button>' : '';
+    return;
+  }
+  card.style.display = 'block';
+  adm.style.display = a.admin ? 'block' : 'none';
+  var line = document.getElementById('access-line'), sub = document.getElementById('access-sub');
+  if (a.kind === 'admin') { line.innerHTML = 'Администратор'; sub.innerHTML = 'Доступ без ограничения срока.'; }
+  else if (a.kind === 'paid') { line.innerHTML = 'Оплачено до ' + accessDateText(a.until); sub.innerHTML = 'Осталось: ' + a.days_left + ' ' + accessWord(a.days_left) + '.'; }
+  else { line.innerHTML = 'Пробный период'; sub.innerHTML = 'Осталось: ' + a.days_left + ' ' + accessWord(a.days_left) + ' (до ' + accessDateText(a.until) + ').'; }
+  document.getElementById('access-plans').innerHTML = (a.kind === 'admin') ? '' : plansHtml() + '<div class="row-sub" style="white-space:normal;">' + esc(ACCESS_CONTACT) + '</div>';
+  if (a.admin) { adminLoad(); }
+}
+
+async function accessRetry() {
+  try { await fitCoachCloud.accessRefresh(); } catch (e) { }
+  accessRender();
+  accessBanner();
+}
+
+function accessBanner() {
+  var a = (fitCoachCloud.enabled && fitCoachCloud.getAccess) ? fitCoachCloud.getAccess() : null;
+  var el = document.getElementById('access-banner');
+  if (!el) { return; }
+  if (a && a.active && a.kind !== 'admin' && a.days_left <= 3) {
+    el.style.display = 'block';
+    el.innerHTML = (a.kind === 'trial' ? 'Пробный период' : 'Доступ') + ' заканчивается: осталось ' + a.days_left + ' ' + accessWord(a.days_left) + '. Продлить: ' + esc(ACCESS_CONTACT);
+  } else { el.style.display = 'none'; }
+}
+
+async function adminLoad() {
+  var box = document.getElementById('admin-list'), err = document.getElementById('admin-err');
+  err.innerHTML = '';
+  try {
+    var list = await fitCoachCloud.adminList();
+    if (!list) { box.innerHTML = ''; return; }
+    var h = '';
+    for (var i = 0; i < list.length; i++) {
+      var u = list[i];
+      var st = u.admin ? 'администратор' : (u.blocked ? 'отключён' : (u.active ? (u.paid_until && new Date(u.paid_until) > new Date() ? 'оплачено' : 'пробный') : 'закончился'));
+      var cls = (u.active && !u.blocked) ? 'green' : 'red';
+      h += '<div class="card" style="background:var(--field);box-shadow:none;margin:10px 0 0 0;">' +
+        '<div class="row-name" style="white-space:normal;word-break:break-all;">' + esc(u.email || 'без почты') + '</div>' +
+        '<div class="row-sub"><span class="' + cls + '">' + st + '</span>' + (u.admin ? '' : ', осталось: ' + u.days_left + ' ' + accessWord(u.days_left)) + '</div>' +
+        '<div class="row-sub">Вход: ' + (u.last_sign_in_at ? accessDateText(u.last_sign_in_at) : 'не было') + '</div>';
+      if (!u.admin) {
+        h += '<div class="row-sub" style="margin-top:8px;">Продлить на:</div><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:6px;">';
+        for (var k = 0; k < PLANS.length; k++) {
+          h += '<button class="small-btn' + (PLANS[k].days === 30 ? ' ok' : '') + '" onclick="adminDo(\'' + u.owner_id + '\',\'add\',' + PLANS[k].days + ')">' + esc(PLANS[k].name) + '</button>';
+        }
+        h += '</div><div style="margin-top:6px;">' +
+          (u.blocked ? '<button class="small-btn ok" style="width:100%;" onclick="adminDo(\'' + u.owner_id + '\',\'unblock\',0)">Включить</button>' : '<button class="small-btn bad" style="width:100%;" onclick="adminDo(\'' + u.owner_id + '\',\'block\',0)">Отключить</button>') + '</div>';
+      }
+      h += '</div>';
+    }
+    box.innerHTML = h;
+  } catch (e) {
+    err.innerHTML = e && e.message ? e.message : 'Ошибка';
+  }
+}
+
+async function adminDo(owner, action, days) {
+  var err = document.getElementById('admin-err');
+  err.innerHTML = '';
+  try {
+    await fitCoachCloud.adminSet(owner, action, days);
+    await adminLoad();
+  } catch (e) {
+    err.innerHTML = e && e.message ? e.message : 'Ошибка';
+  }
+}
+
 async function chooseRole(role, codeVerified) {
   if (role === 'trainer' && fitCoachCloud.enabled) {
     if (!await fitCoachCloud.open(openCloudWorkspace)) {
+      var acc0 = fitCoachCloud.getAccess ? fitCoachCloud.getAccess() : null;
+      if (acc0 && !acc0.active) { showLock(); return; }
       if (!fitCoachCloud.telegramLaunch && !codeVerified) fitCoachWebAuth.open();
       return;
     }
+    accessBanner();
     document.getElementById('web-account-actions').hidden = fitCoachCloud.telegramLaunch;
     if (pinIsSet()) lockNow();
   }
@@ -10338,6 +10528,7 @@ function cloudStateText() {
 
 function openSettings() {
   cloudStateText();
+  accessRender();
   renderProfile();
   showView('view-settings', 'profile');
   pushRefresh();

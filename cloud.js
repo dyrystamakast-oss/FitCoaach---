@@ -11,6 +11,7 @@ const fitCoachCloud = (() => {
   let conflict = false;
   let retryAfter = 0;
   let access = null;
+  let accessErr = "";
 
   function notice(message) {
     document.querySelectorAll("[data-fitcoach-cloud-status]").forEach((element) => {
@@ -89,10 +90,12 @@ const fitCoachCloud = (() => {
       ? "Сессия недоступна. Запустите FitCoach заново из Telegram."
       : "Сессия недоступна. Войдите в аккаунт снова.");
     access = null;
+    accessErr = "";
     try {
       const acc = await client.rpc("access_status");
       if (!acc.error && acc.data) access = acc.data;
-    } catch (e) { access = null; }
+      else accessErr = acc.error ? (acc.error.message || "ошибка") + (acc.error.code ? " (" + acc.error.code + ")" : "") : "пустой ответ";
+    } catch (e) { access = null; accessErr = e && e.message ? e.message : "нет связи"; }
     if (access && !access.active) return { locked: true };
     const { data, error } = await client.from("fitcoach_workspace").select("snapshot, revision")
       .eq("owner_id", user.user.id).maybeSingle().abortSignal(AbortSignal.timeout(15_000));
@@ -160,9 +163,10 @@ const fitCoachCloud = (() => {
   }
 
   async function accessRefresh() {
-    if (!client) return access;
+    if (!client) { accessErr = "нет входа в аккаунт"; return access; }
     const { data, error } = await client.rpc("access_status");
-    if (!error && data) access = data;
+    if (!error && data) { access = data; accessErr = ""; }
+    else accessErr = error ? (error.message || "ошибка") + (error.code ? " (" + error.code + ")" : "") : "пустой ответ";
     return access;
   }
 
@@ -287,5 +291,5 @@ const fitCoachCloud = (() => {
     if (error) throw new Error("Не удалось выйти из аккаунта. Попробуйте снова.");
   }
 
-  return { enabled, telegramLaunch, getAccess: () => access, accessRefresh, adminList, adminSet, open, write, sendLink, verifyCode, pushSave, pushRemove, pushTest, portalGet, portalSubmit, portalPublish, portalInbox, portalAck, finishWebLogin, signOut };
+  return { enabled, telegramLaunch, getAccess: () => access, getAccessError: () => accessErr, accessRefresh, adminList, adminSet, open, write, sendLink, verifyCode, pushSave, pushRemove, pushTest, portalGet, portalSubmit, portalPublish, portalInbox, portalAck, finishWebLogin, signOut };
 })();
