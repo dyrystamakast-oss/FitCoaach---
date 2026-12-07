@@ -35,27 +35,37 @@
         if (!group && !client) continue;
         const groupKey = group ? [entry.groupId, entry.time, entry.date].join("|") : "";
         earliest = key;
-        next = { entry, groupKey, label: group ? "Группа: " + group.name : client.name };
+        next = { id: entry.id, date: entry.date, time: entry.time, groupKey, label: group ? "Группа: " + group.name : client.name };
       }
 
       upcoming = next;
       name.textContent = next ? next.label : "";
       date.textContent = next ?
-        (next.entry.date === today ? "Сегодня" : formatDate(next.entry.date)) + ", " + next.entry.time :
+        (next.date === today ? "Сегодня" : formatDate(next.date)) + ", " + next.time :
         "Нет запланированных занятий";
       button.hidden = !next;
       button.style.display = next ? "" : "none";
     }
 
     button.addEventListener("click", () => {
-      refresh();
+      // Open the rendered slot, not a new result from a later clock reading.
       if (!upcoming) return;
-      const { entry, groupKey } = upcoming;
-      selectedDate = entry.date;
-      const [year, month] = entry.date.split("-").map(Number);
+      const { id, date, time, groupKey } = upcoming;
+      const stillPlanned = trainings.some(entry => {
+        if (entry.status !== "planned" || entry.sick || entry.date !== date || entry.time !== time) return false;
+        const isGroup = entry.groupId && groupById(entry.groupId);
+        if (groupKey) return isGroup && [entry.groupId, entry.time, entry.date].join("|") === groupKey;
+        return !isGroup && entry.id === id && !!findClientById(entry.clientId);
+      });
+      if (!stillPlanned) {
+        refresh();
+        return;
+      }
+      selectedDate = date;
+      const [year, month] = date.split("-").map(Number);
       viewYear = year;
       viewMonth = month - 1;
-      openTrainingId = groupKey ? null : entry.id;
+      openTrainingId = groupKey ? null : id;
       openGSess = groupKey;
       rowTab = 0;
       smSelFood = null;
@@ -64,7 +74,7 @@
       renderSchedule();
 
       const list = document.getElementById(viewMode === "week" ? "week-list" : "day-list");
-      const action = groupKey ? "toggleGSess('" + groupKey + "')" : "toggleTraining(" + entry.id + ")";
+      const action = groupKey ? "toggleGSess('" + groupKey + "')" : "toggleTraining(" + id + ")";
       const row = Array.from(list.querySelectorAll(".row-btn[onclick]")).find(element =>
         element.getAttribute("onclick") === action
       );
