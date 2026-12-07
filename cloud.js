@@ -10,6 +10,7 @@ const fitCoachCloud = (() => {
   let inFlight;
   let conflict = false;
   let retryAfter = 0;
+  let access = null;
 
   function notice(message) {
     document.querySelectorAll("[data-fitcoach-cloud-status]").forEach((element) => {
@@ -87,6 +88,12 @@ const fitCoachCloud = (() => {
     if (userError || !user.user) throw new Error(telegramLaunch
       ? "Сессия недоступна. Запустите FitCoach заново из Telegram."
       : "Сессия недоступна. Войдите в аккаунт снова.");
+    access = null;
+    try {
+      const acc = await client.rpc("access_status");
+      if (!acc.error && acc.data) access = acc.data;
+    } catch (e) { access = null; }
+    if (access && !access.active) return { locked: true };
     const { data, error } = await client.from("fitcoach_workspace").select("snapshot, revision")
       .eq("owner_id", user.user.id).maybeSingle().abortSignal(AbortSignal.timeout(15_000));
     if (error) throw new Error("Не удалось загрузить данные тренера: " + (error.message || "ошибка") + (error.code ? " (" + error.code + ")" : ""));
@@ -101,6 +108,10 @@ const fitCoachCloud = (() => {
         try {
           const data = await connect();
           if (!data) {
+            notice("");
+            return;
+          }
+          if (data.locked) {
             notice("");
             return;
           }
@@ -146,6 +157,27 @@ const fitCoachCloud = (() => {
     } finally {
       inFlight = false;
     }
+  }
+
+  async function accessRefresh() {
+    if (!client) return access;
+    const { data, error } = await client.rpc("access_status");
+    if (!error && data) access = data;
+    return access;
+  }
+
+  async function adminList() {
+    if (!client) return null;
+    const { data, error } = await client.rpc("access_admin_list");
+    if (error) throw new Error("Не удалось загрузить список. Выполните access-setup.sql в Supabase.");
+    return data;
+  }
+
+  async function adminSet(owner, action, days) {
+    if (!client) return false;
+    const { data, error } = await client.rpc("access_admin_set", { p_owner: owner, p_action: action, p_days: days || 0 });
+    if (error) throw new Error("Не удалось изменить доступ.");
+    return data === true;
   }
 
   async function sendLink(email) {
@@ -255,5 +287,5 @@ const fitCoachCloud = (() => {
     if (error) throw new Error("Не удалось выйти из аккаунта. Попробуйте снова.");
   }
 
-  return { enabled, telegramLaunch, open, write, sendLink, verifyCode, pushSave, pushRemove, pushTest, portalGet, portalSubmit, portalPublish, portalInbox, portalAck, finishWebLogin, signOut };
+  return { enabled, telegramLaunch, getAccess: () => access, accessRefresh, adminList, adminSet, open, write, sendLink, verifyCode, pushSave, pushRemove, pushTest, portalGet, portalSubmit, portalPublish, portalInbox, portalAck, finishWebLogin, signOut };
 })();
