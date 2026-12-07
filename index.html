@@ -364,6 +364,7 @@ html.dark { --blue: #8DB8FF; --blue-bg: #1B2A44; --violet: #B9A2FF; --violet-bg:
 .card.st-done { border-left: 5px solid var(--accent); }
 .card.st-planned { border-left: 5px solid var(--blue); }
 .card.st-moved { border-left: 5px solid var(--amber); }
+.card.st-frozen { border-left: 5px solid var(--teal); }
 .card.st-cancel_client, .card.st-cancel_me { border-left: 5px solid var(--coral); }
 .sec-title::before { content: ""; display: inline-block; width: 6px; height: 16px; border-radius: 3px; margin-right: 8px; vertical-align: -2px; background: linear-gradient(180deg, #8BE06B, #1B7F46); }
 .avatar.av1, .ava-big.av1 { background: linear-gradient(160deg, #BFD9FF, #7FA8F5); color: #12306B; }
@@ -745,6 +746,22 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
     </div>
     <button class="big-btn big-dark" onclick="anEditAgain()">Проверить и изменить ответы</button>
     <button class="big-btn big-dark" id="an-portal-back" style="margin-top:10px;display:none;" onclick="anExitToPortal()">← В мой кабинет</button>
+  </div>
+</div>
+
+<!-- ТРЕНИРОВКА У ТРЕНЕРА -->
+<div id="tr-view" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:8000;background:var(--bg);overflow:auto;">
+  <div class="wrap" style="padding-top:16px;">
+    <button class="back" onclick="closeTrView()">← Назад</button>
+    <div id="tr-view-body"></div>
+  </div>
+</div>
+
+<!-- ТРЕНИРОВКА В КАБИНЕТЕ КЛИЕНТА -->
+<div id="pt-train" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:8000;background:var(--bg);overflow:auto;">
+  <div class="wrap" style="padding-top:16px;">
+    <button class="back" onclick="ptCloseTrain()">← Назад</button>
+    <div id="pt-train-body"></div>
   </div>
 </div>
 
@@ -1173,6 +1190,10 @@ h1 { font-size: 24px; margin: 0 0 10px 0; }
       <button class="stat" style="font:inherit;color:inherit;background:linear-gradient(180deg,var(--amber-bg),var(--card) 75%);" onclick="openTrStat('cancel_client')"><div class="stat-n" id="stat-ccl" style="color:var(--amber);">0</div><div class="stat-l">Отменил клиент</div></button>
     </div>
     <div class="card">
+      <div class="sec-title" style="margin-top:0;">Загрузка</div>
+      <div id="load-card"></div>
+    </div>
+    <div class="card">
       <div class="sec-title" style="margin-top:0;">О тренере</div>
       <div class="info-line"><span class="muted">Специализация:</span> <span id="tr-spec">Силовые, Похудение</span></div>
       <div class="info-line"><span class="muted">Статус:</span> Активен</div>
@@ -1478,7 +1499,7 @@ var libFrom = 'profile';
 var libWTab = 0;
 var libPlanDay = 0;
 var selTrainingId = null;
-var statusNames = { planned: 'Запланирована', done: 'Проведена', moved: 'Перенесена', cancel_client: 'Отменил клиент', cancel_me: 'Отменил я' };
+var statusNames = { planned: 'Запланирована', done: 'Проведена', moved: 'Перенесена', frozen: 'Заморожена', cancel_client: 'Отменил клиент', cancel_me: 'Отменил я' };
 var statusButtons = [['done', 'Провёл', 'ok'], ['moved', 'Перенёс', 'warn'], ['cancel_client', 'Отменил клиент', 'bad'], ['cancel_me', 'Отменил я', 'bad']];
 var workouts = [];
 var meals = [];
@@ -2463,12 +2484,250 @@ function deletePurchase(id) {
 
 /* ---------- Карточка клиента ---------- */
 
+/* ---------- Заморозка тренировок клиента ---------- */
+
+function freezeActive(c) {
+  return !!(c && c.freeze && c.freeze.from && (!c.freeze.to || c.freeze.to >= todayKey()));
+}
+
+function freezeCardHtml(c) {
+  var h = '<div class="card"><div class="sec-title" style="margin-top:0;">Заморозка тренировок</div>';
+  if (c.freeze && c.freeze.from) {
+    var act = freezeActive(c);
+    h += '<div style="font-size:17px;font-weight:600;color:var(--teal);">' + (act ? 'Заморожено' : 'Заморозка закончилась') + '</div>' +
+      '<div class="row-sub" style="white-space:normal;">С ' + formatDate(c.freeze.from) + (c.freeze.to ? ' по ' + formatDate(c.freeze.to) : ', пока вы не разморозите') + '</div>' +
+      '<div class="row-sub" style="white-space:normal;">Занятия в этот период не списываются с абонемента, график продолжится после заморозки.</div>' +
+      '<button class="small-btn ok" style="margin-top:12px;width:100%;" onclick="unfreezeClient()">' + (act ? 'Разморозить' : 'Убрать отметку') + '</button>';
+  } else {
+    h += '<div class="row-sub" style="white-space:normal;margin-bottom:6px;">Клиент болеет или уехал: занятия на этот срок станут «Заморожена» и не спишутся с абонемента.</div>' +
+      '<div class="grid2"><div><div class="label" style="margin-top:0;">С даты</div><input class="input" type="date" id="fz-from" value="' + todayKey() + '"></div>' +
+      '<div><div class="label" style="margin-top:0;">По дату</div><input class="input" type="date" id="fz-to"></div></div>' +
+      '<div class="row-sub" style="margin-top:6px;">Если «По дату» пусто, заморозка идёт, пока вы не разморозите.</div>' +
+      '<button class="add-btn" onclick="freezeClient()">Заморозить тренировки</button><div class="error" id="fz-err"></div>';
+  }
+  return h + '</div>';
+}
+
+function freezeClient() {
+  var c = findClientById(detailId);
+  var err = document.getElementById('fz-err');
+  if (!c) { return; }
+  var from = document.getElementById('fz-from').value;
+  var to = document.getElementById('fz-to').value;
+  if (from === '') { err.innerHTML = 'Выберите дату начала'; return; }
+  if (to !== '' && to < from) { err.innerHTML = 'Дата окончания раньше начала'; return; }
+  c.freeze = { from: from, to: to };
+  for (var i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.clientId === c.id && t.status === 'planned' && t.date >= from && (to === '' || t.date <= to)) {
+      t.status = 'frozen';
+      t.markedAt = todayKey();
+    }
+  }
+  syncClientSchedule(c);
+  renderDetail();
+  renderCalendar();
+  renderDay();
+}
+
+function unfreezeClient() {
+  var c = findClientById(detailId);
+  if (!c) { return; }
+  var i;
+  var today = todayKey();
+  for (i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.clientId === c.id && t.status === 'frozen' && t.date >= today) { t.status = 'planned'; t.markedAt = ''; }
+  }
+  c.freeze = null;
+  var over = consumedSessions(c.id) - purchasedSessions(c.id);
+  if (over > 0) {
+    var ser = [];
+    for (i = 0; i < trainings.length; i++) {
+      if (trainings[i].clientId === c.id && trainings[i].seriesId === 'c' + c.id && trainings[i].status === 'planned' && trainings[i].date >= today) { ser.push(trainings[i]); }
+    }
+    ser.sort(function (a, b) { return (a.date + a.time < b.date + b.time) ? 1 : -1; });
+    var gone = {};
+    for (i = 0; i < ser.length && i < over; i++) { gone[ser[i].id] = true; }
+    var keep = [];
+    for (i = 0; i < trainings.length; i++) { if (!gone[trainings[i].id]) { keep.push(trainings[i]); } }
+    trainings = keep;
+    var wk = [];
+    for (i = 0; i < workouts.length; i++) { if (!gone[workouts[i].trainingId]) { wk.push(workouts[i]); } }
+    workouts = wk;
+  }
+  syncClientSchedule(c);
+  renderDetail();
+  renderCalendar();
+  renderDay();
+}
+
+/* ---------- Прогресс клиента ---------- */
+
+var MON_SHORT = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+var progEx = '';
+
+function shortDate(key) {
+  var p = key.split('-');
+  return parseInt(p[2], 10) + ' ' + MON_SHORT[parseInt(p[1], 10) - 1];
+}
+
+function progMetric(cid, name) {
+  var hasT = false, hasR = false;
+  for (var i = 0; i < workouts.length; i++) {
+    var w = workouts[i];
+    if (w.clientId !== cid || w.name !== name || !w.sets) { continue; }
+    for (var k = 0; k < w.sets.length; k++) {
+      var st = w.sets[k];
+      if (parseFloat(st.weight) > 0) { return 'w'; }
+      if (parseFloat(st.time) > 0) { hasT = true; }
+      if (parseFloat(st.reps) > 0) { hasR = true; }
+    }
+  }
+  return hasT ? 't' : (hasR ? 'r' : '');
+}
+
+function progNames(cid) {
+  var out = [];
+  for (var i = 0; i < workouts.length; i++) {
+    var w = workouts[i];
+    if (w.clientId !== cid || !w.sets || w.sets.length === 0) { continue; }
+    if (out.indexOf(w.name) < 0 && progMetric(cid, w.name) !== '') { out.push(w.name); }
+  }
+  return out;
+}
+
+function progPoints(cid, name, metric) {
+  var pts = [];
+  for (var i = 0; i < workouts.length; i++) {
+    var w = workouts[i];
+    if (w.clientId !== cid || w.name !== name || !w.sets) { continue; }
+    var t = findTrainingById(w.trainingId);
+    if (!t) { continue; }
+    var best = 0, reps = 0, sum = 0;
+    for (var k = 0; k < w.sets.length; k++) {
+      var st = w.sets[k];
+      var wt = parseFloat(st.weight) || 0;
+      if (metric === 'w' && wt > best) { best = wt; reps = parseInt(st.reps, 10) || 0; }
+      if (metric === 't') { sum = sum + (parseFloat(st.time) || 0); }
+      if (metric === 'r') { var rr = parseInt(st.reps, 10) || 0; if (rr > best) { best = rr; } }
+    }
+    var v = (metric === 't') ? sum : best;
+    if (v > 0) { pts.push({ d: t.date, v: Math.round(v * 10) / 10, r: reps, n: w.sets.length }); }
+  }
+  pts.sort(function (a, b) { return a.d < b.d ? -1 : (a.d > b.d ? 1 : 0); });
+  return pts.slice(-8);
+}
+
+function progSet(v) {
+  progEx = v;
+  renderDetail();
+}
+
+function progChartHtml(pts) {
+  var W = 320, H = 150, L = 22, R = 22, T = 26, B = 28;
+  var min = pts[0].v, max = pts[0].v, i;
+  for (i = 1; i < pts.length; i++) { if (pts[i].v < min) { min = pts[i].v; } if (pts[i].v > max) { max = pts[i].v; } }
+  if (max === min) { max = max + 1; min = min - 1; }
+  var xs = [], ys = [];
+  for (i = 0; i < pts.length; i++) {
+    xs.push(pts.length === 1 ? W / 2 : L + (W - L - R) * i / (pts.length - 1));
+    ys.push(T + (H - T - B) * (1 - (pts[i].v - min) / (max - min)));
+  }
+  var g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;">';
+  for (i = 0; i < 3; i++) {
+    var gy = T + (H - T - B) * i / 2;
+    g += '<line x1="' + L + '" y1="' + gy + '" x2="' + (W - R) + '" y2="' + gy + '" stroke="var(--line)" stroke-width="1"/>';
+  }
+  var path = '';
+  for (i = 0; i < pts.length; i++) { path += (i === 0 ? 'M' : 'L') + xs[i].toFixed(1) + ' ' + ys[i].toFixed(1) + ' '; }
+  if (pts.length > 1) { g += '<path d="' + path + '" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>'; }
+  for (i = 0; i < pts.length; i++) {
+    g += '<circle cx="' + xs[i].toFixed(1) + '" cy="' + ys[i].toFixed(1) + '" r="5" fill="var(--accent)"/>' +
+      '<text x="' + xs[i].toFixed(1) + '" y="' + (ys[i] - 10).toFixed(1) + '" text-anchor="middle" font-size="12" font-weight="700" fill="var(--ink)">' + pts[i].v + '</text>' +
+      '<text x="' + xs[i].toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" font-size="10" fill="var(--muted, #8a9a8f)">' + shortDate(pts[i].d) + '</text>';
+  }
+  return g + '</svg>';
+}
+
+function progressCardHtml(c) {
+  var names = progNames(c.id);
+  var h = '<div class="card"><div class="sec-title" style="margin-top:0;">Прогресс клиента</div>';
+  if (names.length === 0) {
+    return h + '<div class="row-sub" style="white-space:normal;">График появится, когда вы запишете подходы в тренировках клиента: вес, время или повторы.</div></div>';
+  }
+  if (names.indexOf(progEx) < 0) { progEx = names[0]; }
+  var metric = progMetric(c.id, progEx);
+  var unit = (metric === 'w') ? 'кг' : ((metric === 't') ? 'мин' : 'повт.');
+  var cap = (metric === 'w') ? 'Рабочий вес, кг' : ((metric === 't') ? 'Время за тренировку, мин' : 'Повторов в лучшем подходе');
+  var pts = progPoints(c.id, progEx, metric);
+  var last = pts[pts.length - 1];
+  var first = pts[0];
+  var diff = last.v - first.v;
+  h += '<div class="label" style="margin-top:0;">Упражнение</div><select class="input rest-sel" onchange="progSet(this.value)">';
+  for (var i = 0; i < names.length; i++) { h += '<option value="' + esc(names[i]) + '"' + (names[i] === progEx ? ' selected' : '') + '>' + esc(names[i]) + '</option>'; }
+  h += '</select>' +
+    '<div style="margin-top:12px;border-radius:18px;padding:16px 18px;background:linear-gradient(135deg,#1f6a43,#2f9a5f);color:#fff;"><div style="font-size:34px;font-weight:800;">' + last.v + ' ' + unit + '</div>' +
+    '<div style="font-size:14px;opacity:.9;">' + esc(c.name) + ' / ' + esc(progEx) + '</div></div>' +
+    '<div style="margin-top:10px;"><div class="row-sub" style="margin-bottom:2px;">' + cap + '</div>' + progChartHtml(pts) + '</div>' +
+    '<div class="kv"><span class="muted">' + (metric === 'w' ? 'Повторов в подходе' : 'Подходов в последней') + '</span><span class="green" style="font-weight:700;">' + (metric === 'w' ? (last.r > 0 ? last.r : '—') : last.n) + '</span></div>' +
+    '<div class="kv"><span class="muted">Изменение за период</span><span class="green" style="font-weight:700;">' + (pts.length > 1 ? (diff > 0 ? '+' : '') + (Math.round(diff * 10) / 10) + ' ' + unit : '—') + '</span></div>';
+  return h + '</div>';
+}
+
+/* ---------- Загрузка: занятия по дням ---------- */
+
+var loadOff = 0;
+var MON_GEN = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+function loadShift(d) {
+  loadOff = loadOff + d;
+  renderLoad();
+}
+
+function renderLoad() {
+  var box = document.getElementById('load-card');
+  if (!box) { return; }
+  var mon = nextDayKey(todayKey(), -weekdayOf(todayKey()) + loadOff * 7);
+  var cnt = [0, 0, 0, 0, 0, 0, 0], total = 0, i;
+  var keys = [];
+  for (i = 0; i < 7; i++) { keys.push(nextDayKey(mon, i)); }
+  for (i = 0; i < trainings.length; i++) {
+    var t = trainings[i];
+    if (t.status !== 'planned' && t.status !== 'done') { continue; }
+    var ix = keys.indexOf(t.date);
+    if (ix >= 0) { cnt[ix] = cnt[ix] + 1; total = total + 1; }
+  }
+  var max = 0;
+  for (i = 0; i < 7; i++) { if (cnt[i] > max) { max = cnt[i]; } }
+  var a = keys[0].split('-'), b = keys[6].split('-');
+  var range = (parseInt(a[1], 10) === parseInt(b[1], 10)) ? parseInt(a[2], 10) + '–' + parseInt(b[2], 10) + ' ' + MON_GEN[parseInt(b[1], 10) - 1] : parseInt(a[2], 10) + ' ' + MON_GEN[parseInt(a[1], 10) - 1] + ' – ' + parseInt(b[2], 10) + ' ' + MON_GEN[parseInt(b[1], 10) - 1];
+  var wd = (total % 10 === 1 && total % 100 !== 11) ? 'занятие' : ((total % 10 >= 2 && total % 10 <= 4 && (total % 100 < 10 || total % 100 >= 20)) ? 'занятия' : 'занятий');
+  var h = '<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;"><button class="small-btn" style="min-width:44px;" onclick="loadShift(-1)">&lt;</button>' +
+    '<div style="flex:1;text-align:center;" class="row-sub">' + (loadOff === 0 ? 'Эта неделя' : (loadOff === 1 ? 'Следующая неделя' : (loadOff === -1 ? 'Прошлая неделя' : ''))) + '</div>' +
+    '<button class="small-btn" style="min-width:44px;" onclick="loadShift(1)">&gt;</button></div>' +
+    '<div style="border-radius:18px;padding:16px 18px;background:linear-gradient(135deg,#1f6a43,#2f9a5f);color:#fff;"><div style="font-size:32px;font-weight:800;">' + total + ' ' + wd + '</div>' +
+    '<div style="font-size:14px;opacity:.9;">' + range + '</div></div>' +
+    '<div class="row-sub" style="margin:12px 0 4px 0;font-weight:700;">Занятия по дням</div>' +
+    '<div style="display:flex;align-items:flex-end;gap:6px;height:150px;">';
+  for (i = 0; i < 7; i++) {
+    var hh = max === 0 ? 4 : Math.max(cnt[i] > 0 ? 10 : 4, Math.round(cnt[i] / max * 100));
+    var hot = (cnt[i] === max && max > 0);
+    h += '<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;">' +
+      '<div style="font-size:13px;font-weight:700;color:var(--accent);height:18px;">' + (cnt[i] > 0 ? cnt[i] : '') + '</div>' +
+      '<div style="width:100%;height:' + hh + 'px;border-radius:10px;background:' + (hot ? '#2f6b43' : (cnt[i] > 0 ? '#b5de8b' : 'var(--track)')) + ';"></div>' +
+      '<div class="row-sub" style="margin-top:6px;' + (keys[i] === todayKey() ? 'color:var(--accent);font-weight:700;' : '') + '">' + dayShort[i] + '</div></div>';
+  }
+  box.innerHTML = h + '</div>';
+}
+
 function kv(label, val) {
   return '<div class="kv"><span class="muted">' + label + '</span><span>' + (val === '' ? '—' : esc(val)) + '</span></div>';
 }
 
 function openDetail(id) {
   detailId = id;
+  progEx = '';
   purOpen = 0;
   purFinOpen = false;
   measSel = 0;
@@ -2522,9 +2781,15 @@ function renderDetail() {
   html += '<div class="stats"><div class="stat"><div class="stat-n">' + total + '</div><div class="stat-l">В абонементах</div></div>' +
     '<div class="stat"><div class="stat-n">' + done + '</div><div class="stat-l">Проведено</div></div>' +
     '<div class="stat"><div class="stat-n">' + (total > done ? total - done : 0) + '</div><div class="stat-l">Осталось</div></div></div>';
+  html += '<div class="stats" style="margin-top:-2px;">' +
+    '<div class="stat"><div class="stat-n" style="color:var(--coral);">' + statusCount(c.id, 'cancel_me') + '</div><div class="stat-l">Отменил я</div></div>' +
+    '<div class="stat"><div class="stat-n" style="color:var(--amber);">' + statusCount(c.id, 'cancel_client') + '</div><div class="stat-l">Отменил клиент</div></div>' +
+    '<div class="stat"><div class="stat-n" style="color:var(--teal);">' + statusCount(c.id, 'frozen') + '</div><div class="stat-l">Заморожено</div></div></div>';
   html += subscriptionNoteHtml(c, total, done);
   html += scheduleCardHtml(c);
-  var marks = marksGroupHtml(c.id, 'moved', 'Перенесено') + marksGroupHtml(c.id, 'cancel_client', 'Отменил клиент') + marksGroupHtml(c.id, 'cancel_me', 'Отменил я');
+  html += freezeCardHtml(c);
+  html += progressCardHtml(c);
+  var marks = marksGroupHtml(c.id, 'frozen', 'Заморожено') + marksGroupHtml(c.id, 'moved', 'Перенесено') + marksGroupHtml(c.id, 'cancel_client', 'Отменил клиент') + marksGroupHtml(c.id, 'cancel_me', 'Отменил я');
   if (marks !== '') { html += '<div class="card"><div class="sec-title" style="margin-top:0;">Отметки</div>' + marks + '</div>'; }
   var params = kvIf('Возраст', c.age) + kvIf('Рост, см', c.height) + kvIf('Вес, кг', c.weight);
   html += '<div class="card"><div class="sec-title" style="margin-top:0;">Параметры</div>' + (params !== '' ? params : '<div class="row-sub">Данные не заполнены</div>') + '</div>';
@@ -2731,6 +2996,7 @@ function openTrStat(code) {
 }
 
 function renderProfile() {
+  renderLoad();
   document.getElementById('stat-done').innerHTML = statusTotal('done');
   document.getElementById('stat-cme').innerHTML = statusTotal('cancel_me');
   document.getElementById('stat-ccl').innerHTML = statusTotal('cancel_client');
@@ -4283,6 +4549,7 @@ function copySet(st, noExtra) {
 
 function setPack(st) {
   if (st.cardio) { return ['', 'c|' + [st.speed, st.level, st.incline, st.time].join('|'), st.extra || '']; }
+  if (st.time) { return [st.weight, st.reps, st.extra || '', st.time]; }
   return [st.weight, st.reps, st.extra || ''];
 }
 
@@ -4291,7 +4558,7 @@ function setUnpack(a) {
     var q = a[1].split('|');
     return { cardio: true, weight: '', reps: '', speed: q[1], level: q[2], incline: q[3], time: q[4], extra: a[2] };
   }
-  return { weight: a[0], reps: a[1], extra: a[2] };
+  return { weight: a[0], reps: a[1], extra: a[2], time: a[3] || '' };
 }
 
 function setLine(st) {
@@ -4446,8 +4713,8 @@ var ME_KEY = 'fitcoach_me_v1';
 var ME_LIMIT = 2600;
 var mKeys = ['chest', 'waist', 'belly', 'hips', 'glutes', 'arm', 'forearm', 'calf'];
 var mLabels = ['Грудь', 'Талия', 'Живот', 'Бёдра', 'Ягодицы', 'Рука', 'Предплечье', 'Икры'];
-var stCodes = { planned: 'p', done: 'd', moved: 'm', cancel_client: 'c', cancel_me: 'r' };
-var stNames = { p: 'planned', d: 'done', m: 'moved', c: 'cancel_client', r: 'cancel_me' };
+var stCodes = { planned: 'p', done: 'd', moved: 'm', frozen: 'z', cancel_client: 'c', cancel_me: 'r' };
+var stNames = { p: 'planned', d: 'done', m: 'moved', z: 'frozen', c: 'cancel_client', r: 'cancel_me' };
 var me = null;
 var ptOpen = -1;
 var ptFromLink = false;
@@ -5293,6 +5560,115 @@ function ptProgramHtml(it) {
   return h;
 }
 
+/* ---------- Тренировка в кабинете клиента: красивый экран ---------- */
+
+var ptTrI = -1;
+var ptTrEx = -1;
+
+function tmText(t) {
+  var x = String(t === undefined ? '' : t);
+  return /^[0-9.,]+$/.test(x) ? x + ' мин' : x;
+}
+
+function setRight(st) {
+  if (st.cardio) { return cardioText(st); }
+  var parts = [];
+  if (st.time) { parts.push(tmText(st.time)); }
+  var hasW = (st.weight !== '' && st.weight !== undefined && String(st.weight) !== '0');
+  var hasR = (st.reps !== '' && st.reps !== undefined && String(st.reps) !== '0');
+  if (hasW && hasR) { parts.push(st.weight + ' кг × ' + st.reps); }
+  else if (hasW) { parts.push(st.weight + ' кг'); }
+  else if (hasR) { parts.push(st.reps + ' повт.'); }
+  return parts.join(' · ');
+}
+
+function setsSummary(sets) {
+  if (!sets || sets.length === 0) { return ''; }
+  var first = setRight(sets[0]);
+  var same = true;
+  for (var i = 1; i < sets.length; i++) { if (setRight(sets[i]) !== first) { same = false; } }
+  if (sets.length === 1) { return first; }
+  return same ? sets.length + ' × ' + first : sets.length + ' подх.';
+}
+
+function ptSetRowsHtml(sets, title) {
+  var h = title ? '<div class="muted" style="font-size:13px;margin:8px 0 2px 0;">' + title + '</div>' : '';
+  for (var k = 0; k < sets.length; k++) {
+    var st = sets[k];
+    var named = !!(st.time || st.cardio);
+    var left = named ? (st.extra ? esc(st.extra) : 'Подход ' + (k + 1)) : 'Подход ' + (k + 1);
+    var right = esc(setRight(st));
+    h += '<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);">' +
+      '<span class="muted" style="width:20px;font-size:14px;">' + (k + 1) + '</span>' +
+      '<div style="flex:1;min-width:0;font-weight:600;white-space:normal;">' + left + (!named && st.extra ? '<div class="row-sub" style="font-weight:400;white-space:normal;">' + esc(st.extra) + '</div>' : '') + '</div>' +
+      '<div class="muted" style="font-size:15px;white-space:nowrap;">' + right + '</div></div>';
+  }
+  return h;
+}
+
+function ptOpenTrain(i) {
+  ptTrI = i;
+  ptTrEx = -1;
+  ptTrainRender();
+  var box = document.getElementById('pt-train');
+  box.style.display = 'block';
+  box.scrollTop = 0;
+}
+
+function ptCloseTrain() {
+  document.getElementById('pt-train').style.display = 'none';
+}
+
+function ptTrainEx(k) {
+  ptTrEx = (ptTrEx === k) ? -1 : k;
+  ptTrainRender();
+}
+
+function ptTrainRender() {
+  var it = me.tr[ptTrI];
+  if (!it) { return; }
+  var title = (it.s === 'done' && ptDoneNo[ptTrI]) ? 'Тренировка ' + ptDoneNo[ptTrI] : 'Занятие';
+  var chipSt = 'display:inline-block;border-radius:14px;padding:7px 12px;font-size:14px;font-weight:600;margin:0 8px 8px 0;';
+  var h = '<h1 style="margin:8px 0 4px 0;">' + title + '</h1>' +
+    '<div class="row-sub" style="font-size:15px;">' + formatDate(it.d) + ' · ' + esc(it.u > 0 ? it.t + '–' + addMinutes(it.t, it.u) + ', ' + it.u + ' мин' : it.t) + '</div>' +
+    '<div style="margin:12px 0 10px 0;">' +
+    '<span style="' + chipSt + 'background:var(--tint);color:var(--accent);">' + statusLabel(it.s) + '</span>' +
+    (it.f ? '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + esc(it.f) + '</span>' : '') +
+    '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + (it.x ? it.x.length : 0) + ' ' + exWord(it.x ? it.x.length : 0) + '</span></div>';
+  if (!it.x || it.x.length === 0) {
+    h += '<div class="empty">Программа пока не добавлена</div>';
+  }
+  for (var i = 0; i < (it.x ? it.x.length : 0); i++) {
+    var ex = it.x[i];
+    var plan = ex.ps || [];
+    var done = ex.s || [];
+    var open = (ptTrEx === i);
+    var sm = setsSummary(plan.length > 0 ? plan : done);
+    var kind = boxArtKind(ex.n) || ART_GROUP[groups[ex.gi]] || 'kettle';
+    h += '<div style="border-radius:18px;background:var(--card);border:' + (open ? '2px solid var(--accent)' : '1px solid var(--line)') + ';margin-bottom:10px;padding:10px 12px;">' +
+      '<button class="row-btn" style="display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;" onclick="ptTrainEx(' + i + ')">' +
+      '<span class="muted" style="font-weight:700;width:24px;' + (open ? 'color:var(--accent);' : '') + '">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' +
+      '<span style="display:flex;flex:none;">' + art(kind, 48) + '</span>' +
+      '<span style="flex:1;min-width:0;font-weight:700;font-size:17px;white-space:normal;">' + esc(ex.n) + '</span>' +
+      '<span class="muted" style="font-size:15px;white-space:nowrap;">' + esc(sm) + '</span></button>';
+    if (open) {
+      if (plan.length > 0) { h += ptSetRowsHtml(plan, done.length > 0 ? 'План' : ''); }
+      else if (ex.p) { h += '<div class="row-sub" style="margin-top:8px;white-space:normal;">План: ' + esc(ex.p) + '</div>'; }
+      if (done.length > 0) { h += ptSetRowsHtml(done, 'Выполнено'); }
+      if (plan.length === 0 && done.length === 0 && !ex.p) { h += '<div class="row-sub" style="margin-top:8px;">Подходы пока не добавлены</div>'; }
+    }
+    h += '</div>';
+  }
+  document.getElementById('pt-train-body').innerHTML = h;
+}
+
+function exWord(n) {
+  var m10 = n % 10, m100 = n % 100;
+  if (m10 === 1 && m100 !== 11) { return 'упражнение'; }
+  if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) { return 'упражнения'; }
+  return 'упражнений';
+}
+
 var ptDoneNo = {};
 
 function ptRowHtml(i) {
@@ -5307,11 +5683,11 @@ function ptRowHtml(i) {
   } else {
     head = '<div class="row-name">' + dayShort[weekdayOf(it.d)] + ', ' + esc(it.t) + '</div>';
   }
-  return '<div class="card" style="padding:12px 14px;margin-bottom:10px;"><button class="row-btn" style="display:flex;align-items:center;width:100%;min-height:48px;" onclick="ptToggle(' + i + ')">' +
+  return '<div class="card" style="padding:12px 14px;margin-bottom:10px;"><button class="row-btn" style="display:flex;align-items:center;width:100%;min-height:48px;" onclick="ptOpenTrain(' + i + ')">' +
     '<div class="time-badge" style="min-width:62px;">' + formatDate(it.d).slice(0, 5) + '</div>' +
     '<div class="row-info">' + head +
     '<div class="row-sub"><span class="' + cls + '">' + statusLabel(it.s) + '</span>' + (it.x && it.x.length > 0 ? ', упражнений: ' + it.x.length : '') + '</div></div>' +
-    '<div class="muted" style="font-size:18px;padding:0 6px;">' + (open ? '▴' : '▾') + '</div></button>' + (open ? ptProgramHtml(it) : '') + '</div>';
+    '<div class="muted" style="font-size:22px;padding:0 6px;">›</div></button></div>';
 }
 
 function ptToggle(i) {
@@ -6138,6 +6514,80 @@ function programReadHtml(tid) {
   return h;
 }
 
+/* ---------- Тренировка у тренера: экран как на макете ---------- */
+
+var trVId = 0;
+var trVEx = -1;
+
+function openTrView(id) {
+  trVId = id;
+  trVEx = -1;
+  trViewRender();
+  var box = document.getElementById('tr-view');
+  box.style.display = 'block';
+  box.scrollTop = 0;
+}
+
+function closeTrView() {
+  document.getElementById('tr-view').style.display = 'none';
+}
+
+function trViewEx(k) {
+  trVEx = (trVEx === k) ? -1 : k;
+  trViewRender();
+}
+
+function trEdit() {
+  var t = findTrainingById(trVId);
+  closeTrView();
+  if (!t) { return; }
+  openTrainingId = t.id;
+  rowTab = 0;
+  showTab('schedule');
+  selectDay(t.date);
+}
+
+function trViewRender() {
+  var t = findTrainingById(trVId);
+  if (!t) { return; }
+  var list = doneTrainings(t.clientId);
+  var no = 0;
+  for (var q = 0; q < list.length; q++) { if (list[q].id === t.id) { no = q + 1; } }
+  var ws = [];
+  for (var i = 0; i < workouts.length; i++) { if (workouts[i].trainingId === t.id) { ws.push(workouts[i]); } }
+  var fc = trainFocus(t);
+  var chipSt = 'display:inline-block;border-radius:14px;padding:7px 12px;font-size:14px;font-weight:600;margin:0 8px 8px 0;';
+  var h = '<h1 style="margin:8px 0 4px 0;">' + (no > 0 ? 'Тренировка ' + no : 'Занятие') + '</h1>' +
+    '<div class="row-sub" style="font-size:15px;">' + formatDate(t.date) + ' · ' + esc(trainRange(t)) + '</div>' +
+    '<div style="margin:12px 0 10px 0;">' +
+    '<span style="' + chipSt + 'background:var(--tint);color:var(--accent);">' + statusLabel(t.status) + '</span>' +
+    (fc !== '' ? '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + esc(fc) + '</span>' : '') +
+    '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + ws.length + ' ' + exWord(ws.length) + '</span></div>';
+  if (ws.length === 0) { h += '<div class="empty">Программа не записана</div>'; }
+  for (var k = 0; k < ws.length; k++) {
+    var w = ws[k];
+    var plan = w.planSets || [];
+    var done = w.sets || [];
+    var open = (trVEx === k);
+    var sm = setsSummary(plan.length > 0 ? plan : done);
+    h += '<div style="border-radius:18px;background:var(--card);border:' + (open ? '2px solid var(--accent)' : '1px solid var(--line)') + ';margin-bottom:10px;padding:10px 12px;">' +
+      '<div style="display:flex;align-items:center;gap:12px;min-height:56px;cursor:pointer;" onclick="trViewEx(' + k + ')">' +
+      '<span class="muted" style="font-weight:700;width:24px;' + (open ? 'color:var(--accent);' : '') + '">' + (k < 9 ? '0' : '') + (k + 1) + '</span>' +
+      '<span style="display:flex;flex:none;">' + exThumb(w.name, 52, true) + '</span>' +
+      '<span style="flex:1;min-width:0;font-weight:700;font-size:17px;white-space:normal;">' + esc(w.name) + '</span>' +
+      '<span class="muted" style="font-size:15px;white-space:nowrap;">' + esc(sm) + '</span></div>';
+    if (open) {
+      if (plan.length > 0) { h += ptSetRowsHtml(plan, done.length > 0 ? 'План' : ''); }
+      else if (w.planText) { h += '<div class="row-sub" style="margin-top:8px;white-space:normal;">План: ' + esc(w.planText) + '</div>'; }
+      if (done.length > 0) { h += ptSetRowsHtml(done, 'Выполнено'); }
+      if (plan.length === 0 && done.length === 0 && !w.planText) { h += '<div class="row-sub" style="margin-top:8px;">Подходы пока не записаны</div>'; }
+    }
+    h += '</div>';
+  }
+  h += '<button class="big-btn big-green" style="margin-top:16px;" onclick="trEdit()">Редактировать</button>';
+  document.getElementById('tr-view-body').innerHTML = h;
+}
+
 function renderWorkouts() {
   var list = doneTrainings(detailId);
   var html = '';
@@ -6147,11 +6597,11 @@ function renderWorkouts() {
     var open = (selTrainingId === t.id);
     var cnt = 0;
     for (var q = 0; q < workouts.length; q++) { if (workouts[q].trainingId === t.id) { cnt = cnt + 1; } }
-    html += '<div class="card" style="padding:12px 18px;margin-bottom:10px;"><button class="row-btn" style="display:flex;align-items:center;width:100%;min-height:52px;" onclick="pickTraining(' + t.id + ')">' +
+    html += '<div class="card" style="padding:12px 18px;margin-bottom:10px;"><button class="row-btn" style="display:flex;align-items:center;width:100%;min-height:52px;" onclick="openTrView(' + t.id + ')">' +
       '<div class="row-info"><div class="row-name">Тренировка ' + (j + 1) + '</div>' +
       '<div class="row-sub">' + formatDate(t.date) + ', ' + esc(trainRange(t)) + (cnt > 0 ? ', упражнений: ' + cnt : '') + '</div>' +
       (trainFocus(t) !== '' ? '<div class="row-sub">Тренировали: ' + esc(trainFocus(t)) + '</div>' : '') + '</div>' +
-      '<div class="muted" style="font-size:18px;">' + (open ? '▴' : '▾') + '</div></button>' + (open ? programReadHtml(t.id) : '') + '</div>';
+      '<div class="muted" style="font-size:22px;">›</div></button></div>';
   }
   document.getElementById('workout-list').innerHTML = html;
 }
@@ -7742,7 +8192,7 @@ var EX_COVER = {
   'Велотренажёр': 'data:image/jpeg;base64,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'
 };
 
-function exThumb(name, px) {
+function exThumb(name, px, plain) {
   var ex = findExerciseByName(name);
   if (!ex) { return art(boxArtKind(name) || exArtKind(name), px); }
   var w = Math.round(px * 1.45);
@@ -7757,6 +8207,7 @@ function exThumb(name, px) {
     w = px;
     inner = '<span class="mus-tile" style="width:' + px + 'px;height:' + px + 'px;background:#000;"><img class="exph" src="' + EX_COVER[ex.name] + '" alt=""></span>';
   }
+  if (plain) { return '<span class="thumbbtn" style="display:inline-block;width:' + w + 'px;height:' + px + 'px;">' + inner + '</span>'; }
   return '<button class="thumbbtn" style="width:' + w + 'px;height:' + px + 'px;" onclick="showExInfo(' + ex.id + ')">' + inner + '</button>';
 }
 
@@ -7887,6 +8338,11 @@ function syncClientSchedule(c) {
   if (remaining <= 0) { return 0; }
   var start = todayKey();
   if (st.from && st.from > start) { start = st.from; }
+  if (freezeActive(c)) {
+    if (!c.freeze.to) { return 0; }
+    var fe = nextDayKey(c.freeze.to, 1);
+    if (fe > start) { start = fe; }
+  }
   var last = '';
   for (var i = 0; i < trainings.length; i++) {
     var t = trainings[i];
@@ -8152,7 +8608,7 @@ function trainingCardHtml(tr) {
   var c = findClientById(tr.clientId);
   var nm = c ? c.name : '?';
   var st = tr.status;
-  var cls = (st === 'done') ? 'badge-ok' : ((st === 'planned') ? 'badge-plan' : ((st === 'moved') ? 'badge-wait' : 'badge-bad'));
+  var cls = (st === 'done') ? 'badge-ok' : ((st === 'planned') ? 'badge-plan' : ((st === 'moved' || st === 'frozen') ? 'badge-wait' : 'badge-bad'));
   var isOpen = (openTrainingId === tr.id);
   var html = '<div style="display:flex;align-items:center;">' +
     '<button class="row-btn" style="display:flex;align-items:center;min-height:48px;" onclick="toggleTraining(' + tr.id + ')">' +
