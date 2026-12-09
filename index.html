@@ -2072,12 +2072,12 @@ function ccPick(newId) {
   if (oldSeries) {
     for (var i = 0; i < trainings.length; i++) {
       var x = trainings[i];
-      if (x.id !== t.id && x.seriesId === oldSeries && x.clientId === oldId && x.status === 'planned' && x.date > t.date) { more.push(x); }
+      if (x.id !== t.id && x.seriesId === oldSeries && x.clientId === oldId && x.status === 'planned') { more.push(x); }
     }
   }
   var withSeries = false;
   if (more.length > 0) {
-    withSeries = confirm('Перенести на ' + nc.name + ' и следующие повторы этой серии (' + more.length + ')?');
+    withSeries = confirm('Эта тренировка из повторяющейся серии. Перенести на ' + nc.name + ' и остальные запланированные тренировки этой серии (' + more.length + ')? Если нажать «Отмена», перенесётся только эта тренировка.');
   }
   ccMove(t, newId);
   if (withSeries) {
@@ -12120,6 +12120,7 @@ function swCloseAll(except) {
 }
 
 document.addEventListener('pointerdown', function (e) {
+  if (e.target.closest && e.target.closest('.sw-acts')) { return; }
   var f = e.target.closest ? e.target.closest('.sw-front') : null;
   swCloseAll(f);
   if (!f) { return; }
