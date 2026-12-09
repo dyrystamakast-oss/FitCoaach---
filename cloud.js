@@ -177,6 +177,13 @@ const fitCoachCloud = (() => {
     return data;
   }
 
+  async function adminRestore(owner, trial, paid, blocked) {
+    if (!client) return false;
+    const { data, error } = await client.rpc("access_admin_restore", { p_owner: owner, p_trial: trial || null, p_paid: paid || null, p_blocked: !!blocked });
+    if (error) throw new Error("Не удалось отменить. Выполните access-admin-update.sql в Supabase.");
+    return data === true;
+  }
+
   async function adminSet(owner, action, days) {
     if (!client) return false;
     const { data, error } = await client.rpc("access_admin_set", { p_owner: owner, p_action: action, p_days: days || 0 });
@@ -291,5 +298,5 @@ const fitCoachCloud = (() => {
     if (error) throw new Error("Не удалось выйти из аккаунта. Попробуйте снова.");
   }
 
-  return { enabled, telegramLaunch, getAccess: () => access, getAccessError: () => accessErr, accessRefresh, adminList, adminSet, open, write, sendLink, verifyCode, pushSave, pushRemove, pushTest, portalGet, portalSubmit, portalPublish, portalInbox, portalAck, finishWebLogin, signOut };
+  return { enabled, telegramLaunch, getAccess: () => access, getAccessError: () => accessErr, accessRefresh, adminList, adminSet, adminRestore, open, write, sendLink, verifyCode, pushSave, pushRemove, pushTest, portalGet, portalSubmit, portalPublish, portalInbox, portalAck, finishWebLogin, signOut };
 })();
