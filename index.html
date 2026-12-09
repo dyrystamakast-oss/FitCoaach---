@@ -325,6 +325,8 @@ html.dark .stat, html.dark .row { box-shadow: 0 1px 2px rgba(0,0,0,0.35); }
 html.dark .small-btn:not(.ok):not(.warn):not(.bad), html.dark .big-dark, html.dark .chip:not(.on), html.dark .opt:not(.on), html.dark .view-btn, html.dark .wk-day { background: var(--field); }
 html.dark .seg button.on { background: #2C3A32; color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
 html.dark #bottom-nav, html.dark #portal-nav { background: rgba(23,31,26,0.86); border-top-color: rgba(255,255,255,0.07); }
+html, body { overscroll-behavior-y: none; -webkit-overflow-scrolling: touch; }
+#bottom-nav, #portal-nav { -webkit-transform: translate3d(0,0,0); transform: translate3d(0,0,0); -webkit-backface-visibility: hidden; backface-visibility: hidden; will-change: transform; bottom: 0; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
 html.dark .art { filter: saturate(0.85) brightness(0.93); }
 html.dark .exph, html.dark .ph-img { filter: brightness(0.95); }
 .role-box { justify-content: flex-start !important; padding-top: 0 !important; }
@@ -798,11 +800,29 @@ html.dark .small-btn.sbtn-cancel_me { background: linear-gradient(135deg, rgba(2
   </div>
 </div>
 
+<!-- СМЕНА КЛИЕНТА В ТРЕНИРОВКЕ -->
+<div id="cc-view" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:13000;background:var(--bg);overflow:auto;">
+  <div class="wrap" style="padding-top:16px;">
+    <button class="back" onclick="ccClose()">← Назад</button>
+    <h1 style="margin:8px 0 4px 0;">Сменить клиента</h1>
+    <div class="row-sub" id="cc-info" style="white-space:normal;margin-bottom:12px;"></div>
+    <div id="cc-list"></div>
+  </div>
+</div>
+
 <!-- ТРЕНИРОВКА У ТРЕНЕРА -->
 <div id="tr-view" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:8000;background:var(--bg);overflow:auto;">
   <div class="wrap" style="padding-top:16px;">
     <button class="back" onclick="closeTrView()">← Назад</button>
     <div id="tr-view-body"></div>
+  </div>
+</div>
+
+<!-- ПРОГРЕСС И ИСТОРИЯ КЛИЕНТА -->
+<div id="pt-prog" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:8100;background:var(--bg);overflow:auto;">
+  <div class="wrap" style="padding-top:16px;">
+    <button class="back" onclick="ptProgClose()">← Назад</button>
+    <div id="pt-prog-body"></div>
   </div>
 </div>
 
@@ -1998,6 +2018,83 @@ function remOpen(id) {
 }
 
 /* ---------- Форма на вкладке График ---------- */
+
+/* ---------- Смена клиента в тренировке ---------- */
+
+var ccId = 0;
+
+function ccOpen(id) {
+  var t = findTrainingById(id);
+  if (!t) { return; }
+  ccId = id;
+  var c = findClientById(t.clientId);
+  document.getElementById('cc-info').innerHTML = 'Сейчас: <b>' + esc(c ? c.name : '?') + '</b>, ' + formatDate(t.date) + ', ' + esc(t.time) + '. Выберите, на кого записать эту тренировку. Программа и подходы перейдут вместе с ней.';
+  var sorted = clients.slice();
+  sorted.sort(function (a, b) {
+    var x = a.name.toLowerCase();
+    var y = b.name.toLowerCase();
+    if (x < y) { return -1; }
+    if (x > y) { return 1; }
+    return 0;
+  });
+  var h = '';
+  for (var i = 0; i < sorted.length; i++) {
+    if (sorted[i].id === t.clientId) { continue; }
+    h += '<button class="small-btn" style="width:100%;text-align:left;min-height:52px;margin-bottom:8px;font-size:17px;" onclick="ccPick(' + sorted[i].id + ')">' + esc(sorted[i].name) + '</button>';
+  }
+  if (h === '') { h = '<div class="empty">Других клиентов нет</div>'; }
+  document.getElementById('cc-list').innerHTML = h;
+  var box = document.getElementById('cc-view');
+  box.style.display = 'block';
+  box.scrollTop = 0;
+}
+
+function ccClose() {
+  document.getElementById('cc-view').style.display = 'none';
+}
+
+function ccMove(t, newId) {
+  t.clientId = newId;
+  for (var i = 0; i < workouts.length; i++) {
+    if (workouts[i].trainingId === t.id) { workouts[i].clientId = newId; }
+  }
+}
+
+function ccPick(newId) {
+  var t = findTrainingById(ccId);
+  var nc = findClientById(newId);
+  if (!t || !nc) { ccClose(); return; }
+  var oc = findClientById(t.clientId);
+  if (!confirm('Записать эту тренировку на клиента: ' + nc.name + '?')) { return; }
+  var oldId = t.clientId;
+  var oldSeries = t.seriesId;
+  var more = [];
+  if (oldSeries) {
+    for (var i = 0; i < trainings.length; i++) {
+      var x = trainings[i];
+      if (x.id !== t.id && x.seriesId === oldSeries && x.clientId === oldId && x.status === 'planned' && x.date > t.date) { more.push(x); }
+    }
+  }
+  var withSeries = false;
+  if (more.length > 0) {
+    withSeries = confirm('Перенести на ' + nc.name + ' и следующие повторы этой серии (' + more.length + ')?');
+  }
+  ccMove(t, newId);
+  if (withSeries) {
+    for (var j = 0; j < more.length; j++) { ccMove(more[j], newId); more[j].seriesId = 'c' + newId; }
+    t.seriesId = 'c' + newId;
+  } else if (oldSeries) {
+    t.seriesId = '';
+  }
+  ccClose();
+  closeTrView();
+  openTrainingId = t.id;
+  renderCalendar();
+  renderDay();
+  renderClients();
+  renderProfile();
+  try { if (detailId) { renderDetail(); } } catch (e) {}
+}
 
 function deleteTraining(id) {
   var rest = [];
@@ -5055,7 +5152,7 @@ function exerciseHtml(w, pre, planMode) {
   if (planMode) { return planExerciseHtml(w, pre); }
   if (w.fin) { return finCollapsedHtml(w, w.sets.length); }
   var html = '<div class="card"><div style="display:flex;align-items:center;">' + lead(exThumb(w.name, 52)) +
-    '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(w.name) + '</div>' +
+    '<div style="flex:1;min-width:0;"><div class="row-name" style="white-space:normal;">' + esc(w.name) + (w.fromClient ? ' <span class="muted" style="font-size:12px;font-weight:500;">от клиента</span>' : '') + '</div>' +
     '<div class="row-sub">Подходов: ' + w.sets.length + restLine(w.rest) + '</div>' + planBlockHtml(w) + '</div>' +
     '<button class="del-x" onclick="deleteWorkout(' + w.id + ')">✕</button></div>';
   if (w.planSets && w.planSets.length > 0 && w.sets.length === 0) {
@@ -5124,6 +5221,72 @@ function deleteWorkout(id) {
   refreshProgram();
 }
 
+/* ---------- Подсказки при вводе названия упражнения ---------- */
+
+var exSgList = [];
+var exSgInput = '';
+
+function exNorm(x) {
+  return String(x).toLowerCase().replace(/ё/g, 'е');
+}
+
+function exSgIsField(id) {
+  return id === 'p-name' || id === 'g-ex-name' || id === 'gs-name' || id === 'pt-own-name' || id.indexOf('pn-') === 0;
+}
+
+function exSgClear(id) {
+  var old = document.getElementById('sg-' + id);
+  if (old && old.parentNode) { old.parentNode.removeChild(old); }
+}
+
+function exSgUpdate(inp) {
+  var id = inp.id;
+  exSgClear(id);
+  var q = exNorm(inp.value).replace(/^\s+|\s+$/g, '');
+  if (q === '') { return; }
+  var words = q.split(/\s+/);
+  var pool = [];
+  var seen = {};
+  var i;
+  for (i = 0; i < exercises.length; i++) { pool.push(exercises[i].name); }
+  for (i = 0; i < BOX_DRILLS.length; i++) { pool.push(BOX_DRILLS[i]); }
+  var starts = [], inside = [];
+  for (i = 0; i < pool.length; i++) {
+    var nm = pool[i];
+    var low = exNorm(nm);
+    if (seen[low]) { continue; }
+    var ok = true;
+    for (var w = 0; w < words.length; w++) { if (low.indexOf(words[w]) < 0) { ok = false; } }
+    if (!ok) { continue; }
+    seen[low] = true;
+    if (low === q) { return; }
+    if (low.indexOf(words[0]) === 0) { starts.push(nm); } else { inside.push(nm); }
+  }
+  var list = starts.concat(inside).slice(0, 8);
+  if (list.length === 0) { return; }
+  exSgList = list;
+  exSgInput = id;
+  var h = '<div id="sg-' + id + '" style="margin-top:6px;">';
+  for (i = 0; i < list.length; i++) {
+    h += '<button type="button" class="small-btn" style="display:block;width:100%;text-align:left;min-height:44px;margin-bottom:6px;" onclick="exSgPick(' + i + ')">' + esc(list[i]) + '</button>';
+  }
+  h += '</div>';
+  inp.insertAdjacentHTML('afterend', h);
+}
+
+function exSgPick(i) {
+  var inp = document.getElementById(exSgInput);
+  if (!inp || !exSgList[i]) { return; }
+  inp.value = exSgList[i];
+  exSgClear(exSgInput);
+  inp.focus();
+}
+
+document.addEventListener('input', function (e) {
+  var t = e.target;
+  if (t && t.tagName === 'INPUT' && t.id && exSgIsField(t.id)) { exSgUpdate(t); }
+});
+
 function addExToTraining(tid) {
   var name = trimStr(document.getElementById('pn-' + tid).value);
   var err = document.getElementById('pe-' + tid);
@@ -5164,6 +5327,7 @@ var ptSelFood = null;
 var ptSendText = '';
 var ptSendUids = [];
 var ptSendData = false;
+var ptSendLogs = [];
 var cabId = null;
 var cabText = '';
 
@@ -5469,6 +5633,7 @@ async function portalPull() {
     }
     if (notes.length > 0) {
       portalToast('Новое от клиентов: ' + notes.join('; '));
+      try { renderDay(); } catch (e3) { }
       if (detailId && document.getElementById('view-detail') && document.getElementById('view-detail').style.display !== 'none') { renderDetail(); }
       if (document.getElementById('meal-list')) { try { renderClientSelect(); } catch (e2) { } }
     }
@@ -5526,7 +5691,7 @@ function cabinetObj(c) {
       var k;
       for (k = 0; k < w.sets.length; k++) { ss.push(setPack(w.sets[k])); }
       for (k = 0; k < (w.planSets || []).length; k++) { ps.push(setPack(w.planSets[k])); }
-      x.push([w.name, w.planText || '', ss, ps, groupIndexOf(w.name)]);
+      x.push([w.name, w.planText || '', ss, ps, groupIndexOf(w.name), w.fromClient ? 1 : 0]);
     }
     items.push({ d: list[i].date, t: list[i].time, s: stCodes[list[i].status] || 'p', x: x, u: list[i].dur || 0, f: (list[i].status === 'done') ? trainFocus(list[i]) : '' });
   }
@@ -5637,6 +5802,65 @@ function cabNative() {
 
 /* --- сторона тренера: приём ответов клиента --- */
 
+/* ---------- Результаты тренировок от клиента (сторона тренера) ---------- */
+
+function applyTrainLogs(c, tl) {
+  var n = 0;
+  for (var i = 0; i < tl.length; i++) {
+    var e = tl[i];
+    var kp = String(e.k || '').split(' ');
+    var t = null;
+    for (var q = 0; q < trainings.length; q++) {
+      if (trainings[q].clientId === c.id && trainings[q].date === kp[0] && trainings[q].time === kp[1]) { t = trainings[q]; }
+    }
+    if (!t) { continue; }
+    var j, k;
+    var rs = e.r || [];
+    for (j = 0; j < rs.length; j++) {
+      for (k = 0; k < workouts.length; k++) {
+        var w = workouts[k];
+        if (w.trainingId === t.id && w.name === rs[j][0] && !w.fromClient) {
+          var ns = [];
+          for (var z = 1; z < rs[j].length; z++) { ns.push(setUnpack(rs[j][z])); }
+          w.sets = ns;
+          w.byClient = true;
+        }
+      }
+    }
+    if (e.a) {
+      var keepNames = [];
+      var cnt = 0;
+      for (j = 0; j < e.a.length; j++) {
+        if (cnt >= 2) { break; }
+        var nm = String(e.a[j][0] || '').slice(0, 80);
+        if (nm === '') { continue; }
+        var sets = [];
+        for (var y = 1; y < e.a[j].length; y++) { sets.push(setUnpack(e.a[j][y])); }
+        var found = null;
+        for (k = 0; k < workouts.length; k++) {
+          if (workouts[k].trainingId === t.id && workouts[k].fromClient && workouts[k].name === nm) { found = workouts[k]; }
+        }
+        if (found) { found.sets = sets; }
+        else {
+          workouts.push({ id: nextWorkoutId, clientId: c.id, trainingId: t.id, name: nm, sets: sets, planText: '', planSets: [], fromClient: true });
+          nextWorkoutId = nextWorkoutId + 1;
+        }
+        keepNames.push(nm);
+        cnt = cnt + 1;
+      }
+      var rest = [];
+      for (k = 0; k < workouts.length; k++) {
+        var ww = workouts[k];
+        if (ww.trainingId === t.id && ww.fromClient && keepNames.indexOf(ww.name) === -1) { continue; }
+        rest.push(ww);
+      }
+      workouts = rest;
+    }
+    n = n + 1;
+  }
+  return n;
+}
+
 function applyClientUpdate(c, o) {
   var i;
   var did = [];
@@ -5678,6 +5902,10 @@ function applyClientUpdate(c, o) {
     if (keep.length !== meals.length) { meals = keep; did.push('удалены записи питания'); }
   }
   if (list.length > 0) { did.push('питание (новых записей: ' + added + ', обновлено: ' + changed + ')'); }
+  if (o.tl && o.tl.length > 0) {
+    var tn = applyTrainLogs(c, o.tl);
+    if (tn > 0) { did.push('результаты тренировок (' + tn + ')'); }
+  }
   return did;
 }
 
@@ -5730,12 +5958,13 @@ function buildMe(o, old) {
       var k;
       for (k = 0; k < (src[j][2] || []).length; k++) { ss.push(setUnpack(src[j][2][k])); }
       for (k = 0; k < (src[j][3] || []).length; k++) { ps.push(setUnpack(src[j][3][k])); }
-      x.push({ n: src[j][0], p: src[j][1], s: ss, ps: ps, gi: src[j][4] });
+      x.push({ n: src[j][0], p: src[j][1], s: ss, ps: ps, gi: src[j][4], own: src[j][5] === 1 });
     }
     tr.push({ d: items[i].d, t: items[i].t, s: stNames[items[i].s] || 'planned', x: x, u: items[i].u || 0, f: items[i].f || '' });
   }
   var nm = { v: 1, tok: old ? (old.tok || '') : '', cabAt: old ? (old.cabAt || '') : '', dels: old ? (old.dels || []) : [], cid: o.id, name: o.n, phone: o.ph || '', age: o.a || '', height: o.h || '', weight: o.w || '', type: o.ty || '', goal: o.g || '',
-    m: m, ab: o.ab || 0, nut: o.nu || null, tr: tr, meals: old ? old.meals : [], dataEdited: false, dataSent: true, updated: todayKey() };
+    m: m, ab: o.ab || 0, nut: o.nu || null, tr: tr, meals: old ? old.meals : [], log: old ? (old.log || {}) : {}, dataEdited: false, dataSent: true, updated: todayKey() };
+  ptMergeOwn(nm);
   if (old && old.dataEdited) {
     nm.name = old.name; nm.phone = old.phone; nm.age = old.age; nm.height = old.height; nm.weight = old.weight; nm.m = old.m;
     nm.dataEdited = true; nm.dataSent = old.dataSent; nm.updated = old.updated;
@@ -5834,6 +6063,7 @@ async function ptPollNow() {
     if (d && d.cabinet && d.cabinet.n && d.updated_at !== me.cabAt) {
       me = buildMe(d.cabinet, me);
       me.cabAt = d.updated_at;
+      ptLogCleanup();
       saveMeStore();
       var t0 = document.getElementById('pt-tab-0');
       if (t0 && t0.style.display !== 'none' && document.getElementById('pt-send').style.display === 'none') { ptRenderTrainings(); }
@@ -5861,7 +6091,8 @@ async function ptSyncNow() {
   var unsent = ptUnsentMeals();
   var dataFlag = me.dataEdited && !me.dataSent;
   var dels = me.dels || [];
-  if (unsent.length === 0 && !dataFlag && dels.length === 0) { ptSetStatus('ok'); return; }
+  var logKeys = ptUnsentLogs();
+  if (unsent.length === 0 && !dataFlag && dels.length === 0 && logKeys.length === 0) { ptSetStatus('ok'); return; }
   ptSyncBusy = true;
   try {
     var first = true;
@@ -5871,7 +6102,7 @@ async function ptSyncNow() {
       var i;
       for (i = 0; i < mKeys.length; i++) { mv.push(me.m[mKeys[i]] || ''); }
       var obj = { v: 1, id: me.cid, n: me.name, d: (first && dataFlag) ? [me.phone, me.age, me.height, me.weight] : null, m: (first && dataFlag) ? mv : null,
-        ml: [], dl: first ? dels : [] };
+        ml: [], dl: first ? dels : [], tl: first ? ptLogsPack(logKeys) : [] };
       var photos = {};
       for (i = 0; i < chunk.length; i++) {
         var m = chunk[i];
@@ -5881,7 +6112,7 @@ async function ptSyncNow() {
       var ok = await fitCoachCloud.portalSubmit(me.tok, 'upd', 'FCU:' + b64enc(JSON.stringify(obj)), photos);
       if (!ok) { ptSetStatus('wait'); return; }
       for (i = 0; i < chunk.length; i++) { chunk[i].sent = true; }
-      if (first) { if (dataFlag) { me.dataSent = true; } me.dels = []; }
+      if (first) { if (dataFlag) { me.dataSent = true; } me.dels = []; for (i = 0; i < logKeys.length; i++) { me.log[logKeys[i]].sent = true; } }
       first = false;
       unsent = unsent.slice(chunk.length);
       saveMeStore();
@@ -6046,9 +6277,429 @@ function ptSetRowsHtml(sets, title) {
   return h;
 }
 
+/* ---------- Кабинет клиента: результаты, свои упражнения, прогресс ---------- */
+
+var ptEd = null;
+var ptEdErr = '';
+
+function ptLogKey(it) { return it.d + ' ' + it.t; }
+
+function ptLog(it, create) {
+  if (!me.log) { me.log = {}; }
+  var key = ptLogKey(it);
+  if (!me.log[key] && create) { me.log[key] = { r: {}, a: [], sent: false }; }
+  return me.log[key] || null;
+}
+
+function ptMergeOwn(m) {
+  if (!m.log) { m.log = {}; }
+  for (var i = 0; i < m.tr.length; i++) {
+    var it = m.tr[i];
+    var key = ptLogKey(it);
+    var present = [];
+    for (var j = 0; j < it.x.length; j++) {
+      if (!it.x[j].own) { continue; }
+      present.push(it.x[j].n);
+      if (!m.log[key]) { m.log[key] = { r: {}, a: [], sent: true, del: [] }; }
+      var lgx = m.log[key];
+      if (!lgx.del) { lgx.del = []; }
+      if (lgx.del.indexOf(it.x[j].n) !== -1) { continue; }
+      var have = false;
+      for (var k = 0; k < lgx.a.length; k++) { if (lgx.a[k].n === it.x[j].n) { have = true; } }
+      if (!have && lgx.a.length < 2) { lgx.a.push({ n: it.x[j].n, s: it.x[j].s }); }
+    }
+    if (m.log[key] && m.log[key].del) {
+      var nd = [];
+      for (var q0 = 0; q0 < m.log[key].del.length; q0++) { if (present.indexOf(m.log[key].del[q0]) !== -1) { nd.push(m.log[key].del[q0]); } }
+      m.log[key].del = nd;
+    }
+    var keep = [];
+    for (var q = 0; q < it.x.length; q++) { if (!it.x[q].own) { keep.push(it.x[q]); } }
+    it.x = keep;
+  }
+}
+
+function ptSetsSig(sets) {
+  var a = [];
+  for (var i = 0; i < sets.length; i++) { a.push(String(sets[i].weight) + 'x' + String(sets[i].reps)); }
+  return a.join(',');
+}
+
+function ptLogCleanup() {
+  if (!me.log) { return; }
+  for (var i = 0; i < me.tr.length; i++) {
+    var it = me.tr[i];
+    var lg = me.log[ptLogKey(it)];
+    if (!lg || !lg.sent) { continue; }
+    for (var j = 0; j < it.x.length; j++) {
+      var nm = it.x[j].n;
+      if (lg.r[nm] !== undefined && ptSetsSig(lg.r[nm]) === ptSetsSig(it.x[j].s || [])) { delete lg.r[nm]; }
+    }
+  }
+}
+
+function ptUnsentLogs() {
+  var out = [];
+  if (!me.log) { return out; }
+  for (var k in me.log) {
+    if (me.log.hasOwnProperty(k) && !me.log[k].sent) { out.push(k); }
+  }
+  return out;
+}
+
+function ptLogsPack(keys) {
+  var out = [];
+  for (var i = 0; i < keys.length; i++) {
+    var lg = me.log[keys[i]];
+    var r = [], a = [];
+    var nm, j;
+    for (nm in lg.r) {
+      if (lg.r.hasOwnProperty(nm)) {
+        var row = [nm];
+        for (j = 0; j < lg.r[nm].length; j++) { row.push(setPack(lg.r[nm][j])); }
+        r.push(row);
+      }
+    }
+    for (j = 0; j < lg.a.length; j++) {
+      var ar = [lg.a[j].n];
+      for (var q = 0; q < lg.a[j].s.length; q++) { ar.push(setPack(lg.a[j].s[q])); }
+      a.push(ar);
+    }
+    out.push({ k: keys[i], r: r, a: a });
+  }
+  return out;
+}
+
+function ptEffEx(i) {
+  var it = me.tr[i];
+  var lg = ptLog(it, false);
+  var out = [];
+  var j;
+  for (j = 0; j < (it.x || []).length; j++) {
+    var ex = it.x[j];
+    var s = ex.s || [];
+    if (lg && lg.r[ex.n] !== undefined) { s = lg.r[ex.n]; }
+    out.push({ n: ex.n, p: ex.p, ps: ex.ps || [], s: s, gi: ex.gi, own: false });
+  }
+  if (lg) {
+    for (j = 0; j < lg.a.length; j++) { out.push({ n: lg.a[j].n, p: '', ps: [], s: lg.a[j].s || [], gi: -1, own: true, ai: j }); }
+  }
+  return out;
+}
+
+function ptCanEdit(it) {
+  return it.s === 'planned' || it.s === 'done';
+}
+
+function ptOwnCount(it) {
+  var lg = ptLog(it, false);
+  return lg ? lg.a.length : 0;
+}
+
+function ptEdStart(k) {
+  var eff = ptEffEx(ptTrI);
+  var ex = eff[k];
+  if (!ex) { return; }
+  var rows = [];
+  var src = ex.s.length > 0 ? ex.s : ex.ps;
+  var i;
+  for (i = 0; i < src.length; i++) {
+    if (src[i].cardio) { continue; }
+    rows.push({ w: String(src[i].weight === undefined ? '' : src[i].weight), r: String(src[i].reps === undefined ? '' : src[i].reps), t: src[i].time || '' });
+  }
+  if (rows.length === 0) { for (i = 0; i < 3; i++) { rows.push({ w: '', r: '', t: '' }); } }
+  ptEd = { k: k, rows: rows };
+  ptEdErr = '';
+  ptTrEx = k;
+  ptTrainRender();
+}
+
+function ptEdRead() {
+  if (!ptEd) { return; }
+  for (var i = 0; i < ptEd.rows.length; i++) {
+    var w = document.getElementById('ped-w-' + i), r = document.getElementById('ped-r-' + i);
+    if (w) { ptEd.rows[i].w = w.value; }
+    if (r) { ptEd.rows[i].r = r.value; }
+  }
+}
+
+function ptEdAdd() {
+  if (!ptEd) { return; }
+  ptEdRead();
+  var last = ptEd.rows.length > 0 ? ptEd.rows[ptEd.rows.length - 1] : { w: '', r: '', t: '' };
+  if (ptEd.rows.length < 12) { ptEd.rows.push({ w: last.w, r: '', t: last.t }); }
+  ptTrainRender();
+}
+
+function ptEdDel() {
+  if (!ptEd) { return; }
+  ptEdRead();
+  if (ptEd.rows.length > 1) { ptEd.rows.pop(); }
+  ptTrainRender();
+}
+
+function ptEdCancel() {
+  ptEd = null;
+  ptEdErr = '';
+  ptTrainRender();
+}
+
+function ptEdSave() {
+  if (!ptEd) { return; }
+  ptEdRead();
+  var it = me.tr[ptTrI];
+  var eff = ptEffEx(ptTrI);
+  var ex = eff[ptEd.k];
+  if (!it || !ex) { return; }
+  var re = /^\d{0,4}([.,]\d{0,2})?$/;
+  var sets = [];
+  for (var i = 0; i < ptEd.rows.length; i++) {
+    var w = String(ptEd.rows[i].w).replace(/^\s+|\s+$/g, '');
+    var r = String(ptEd.rows[i].r).replace(/^\s+|\s+$/g, '');
+    if (!re.test(w) || !re.test(r)) { ptEdErr = 'Вводите только числа: вес в кг и количество повторов.'; ptTrainRender(); return; }
+    if (w === '' && r === '') { continue; }
+    var st = { weight: w.replace(',', '.'), reps: r.replace(',', '.'), extra: '' };
+    if (ptEd.rows[i].t) { st.time = ptEd.rows[i].t; }
+    sets.push(st);
+  }
+  var lg = ptLog(it, true);
+  if (ex.own) { lg.a[ex.ai].s = sets; }
+  else { lg.r[ex.n] = sets; }
+  lg.sent = false;
+  saveMeStore();
+  ptEd = null;
+  ptEdErr = '';
+  ptSetStatus('wait');
+  ptSyncSoon(400);
+  ptTrainRender();
+}
+
+function ptOwnAdd() {
+  var it = me.tr[ptTrI];
+  var inp = document.getElementById('pt-own-name');
+  if (!it || !inp) { return; }
+  var name = String(inp.value).replace(/^\s+|\s+$/g, '').slice(0, 60);
+  if (name === '') { ptEdErr = 'Введите название упражнения.'; ptTrainRender(); return; }
+  if (ptOwnCount(it) >= 2) { ptEdErr = 'Можно добавить не больше двух своих упражнений.'; ptTrainRender(); return; }
+  var all = ptEffEx(ptTrI);
+  for (var i = 0; i < all.length; i++) {
+    if (all[i].n.toLowerCase() === name.toLowerCase()) { ptEdErr = 'Такое упражнение уже есть в этой тренировке.'; ptTrainRender(); return; }
+  }
+  var lg = ptLog(it, true);
+  if (lg.del) {
+    var ndl = [];
+    for (var di = 0; di < lg.del.length; di++) { if (lg.del[di] !== name) { ndl.push(lg.del[di]); } }
+    lg.del = ndl;
+  }
+  lg.a.push({ n: name, s: [] });
+  lg.sent = false;
+  saveMeStore();
+  ptEdErr = '';
+  ptEdStart(all.length);
+}
+
+function ptOwnDel(k) {
+  var it = me.tr[ptTrI];
+  var ex = ptEffEx(ptTrI)[k];
+  if (!it || !ex || !ex.own) { return; }
+  if (!confirm('Удалить своё упражнение «' + ex.n + '»?')) { return; }
+  var lg = ptLog(it, true);
+  if (!lg.del) { lg.del = []; }
+  lg.del.push(ex.n);
+  lg.a.splice(ex.ai, 1);
+  lg.sent = false;
+  saveMeStore();
+  ptEd = null;
+  ptTrEx = -1;
+  ptSetStatus('wait');
+  ptSyncSoon(400);
+  ptTrainRender();
+}
+
+function ptEdHtml() {
+  var h = '<div style="margin-top:10px;"><div class="muted" style="font-size:13px;margin-bottom:6px;">Что получилось. Измените вес или повторы там, где вышло иначе.</div>';
+  for (var i = 0; i < ptEd.rows.length; i++) {
+    h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;"><span class="muted" style="width:20px;">' + (i + 1) + '</span>' +
+      '<input class="input" style="margin:0;flex:1;min-width:0;text-align:center;" type="text" inputmode="decimal" id="ped-w-' + i + '" value="' + esc(ptEd.rows[i].w) + '" placeholder="кг">' +
+      '<span class="muted">×</span>' +
+      '<input class="input" style="margin:0;flex:1;min-width:0;text-align:center;" type="text" inputmode="decimal" id="ped-r-' + i + '" value="' + esc(ptEd.rows[i].r) + '" placeholder="повторов"></div>';
+  }
+  h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"><button class="small-btn" onclick="ptEdAdd()">+ Подход</button><button class="small-btn" onclick="ptEdDel()">− Подход</button></div>' +
+    (ptEdErr !== '' ? '<div class="error">' + esc(ptEdErr) + '</div>' : '') +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><button class="small-btn" onclick="ptEdCancel()">Отмена</button><button class="small-btn ok" onclick="ptEdSave()">Сохранить</button></div></div>';
+  return h;
+}
+
+function ptTrainRender() {
+  var it = me.tr[ptTrI];
+  if (!it) { return; }
+  var eff = ptEffEx(ptTrI);
+  var title = (it.s === 'done' && ptDoneNo[ptTrI]) ? 'Тренировка ' + ptDoneNo[ptTrI] : 'Занятие';
+  var chipSt = 'display:inline-block;border-radius:14px;padding:7px 12px;font-size:14px;font-weight:600;margin:0 8px 8px 0;';
+  var canEdit = ptCanEdit(it);
+  var h = '<h1 style="margin:8px 0 4px 0;">' + title + '</h1>' +
+    '<div class="row-sub" style="font-size:15px;">' + formatDate(it.d) + ' · ' + esc(it.u > 0 ? it.t + '–' + addMinutes(it.t, it.u) + ', ' + it.u + ' мин' : it.t) + '</div>' +
+    '<div style="margin:12px 0 10px 0;">' +
+    '<span style="' + chipSt + 'background:var(--tint);color:var(--accent);">' + statusLabel(it.s) + '</span>' +
+    (it.f ? '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + esc(it.f) + '</span>' : '') +
+    '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + eff.length + ' ' + exWord(eff.length) + '</span></div>';
+  if (eff.length === 0) {
+    h += '<div class="empty">Программа пока не добавлена</div>';
+  }
+  for (var i = 0; i < eff.length; i++) {
+    var ex = eff[i];
+    var plan = ex.ps || [];
+    var done = ex.s || [];
+    var open = (ptTrEx === i);
+    var sm = setsSummary(done.length > 0 ? done : plan);
+    var kind = boxArtKind(ex.n) || ART_GROUP[groups[ex.gi]] || 'kettle';
+    var cardio = (plan.length > 0 && plan[0].cardio) || (done.length > 0 && done[0].cardio);
+    h += '<div style="border-radius:18px;background:var(--card);border:' + (open ? '2px solid var(--accent)' : '1px solid var(--line)') + ';margin-bottom:10px;padding:10px 12px;">' +
+      '<button class="row-btn" style="display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;" onclick="ptTrainEx(' + i + ')">' +
+      '<span class="muted" style="font-weight:700;width:24px;' + (open ? 'color:var(--accent);' : '') + '">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' +
+      '<span style="display:flex;flex:none;">' + art(kind, 48) + '</span>' +
+      '<span style="flex:1;min-width:0;font-weight:700;font-size:17px;white-space:normal;">' + esc(ex.n) + (ex.own ? ' <span class="muted" style="font-size:12px;font-weight:500;">моё</span>' : '') + '</span>' +
+      '<span class="muted" style="font-size:15px;white-space:nowrap;">' + esc(sm) + '</span></button>';
+    if (open) {
+      if (plan.length > 0) { h += ptSetRowsHtml(plan, 'План от тренера'); }
+      else if (ex.p) { h += '<div class="row-sub" style="margin-top:8px;white-space:normal;">План: ' + esc(ex.p) + '</div>'; }
+      if (ptEd && ptEd.k === i) {
+        h += ptEdHtml();
+      } else {
+        if (done.length > 0) { h += ptSetRowsHtml(done, 'Выполнено'); }
+        if (plan.length === 0 && done.length === 0 && !ex.p) { h += '<div class="row-sub" style="margin-top:8px;">Подходы пока не добавлены</div>'; }
+        if (canEdit && !cardio) {
+          h += '<button class="small-btn ok" style="width:100%;margin-top:10px;min-height:44px;" onclick="ptEdStart(' + i + ')">' + (done.length > 0 ? 'Изменить результат' : 'Записать результат') + '</button>';
+        }
+        if (ex.own) { h += '<button class="small-btn bad" style="width:100%;margin-top:8px;" onclick="ptOwnDel(' + i + ')">Удалить упражнение</button>'; }
+      }
+    }
+    h += '</div>';
+  }
+  if (canEdit) {
+    var oc = ptOwnCount(it);
+    h += '<div class="card" style="margin-top:14px;"><div class="sec-title" style="margin-top:0;">Своё упражнение</div>';
+    if (oc >= 2) {
+      h += '<div class="row-sub">Вы добавили два своих упражнения. Больше добавить нельзя, но можно удалить одно из них.</div>';
+    } else {
+      h += '<div class="row-sub" style="white-space:normal;">Сделали что-то сверх программы? Добавьте до двух упражнений. Осталось: ' + (2 - oc) + '.</div>' +
+        '<input class="input" type="text" id="pt-own-name" placeholder="Название упражнения" style="margin-top:8px;">' +
+        '<button class="add-btn" onclick="ptOwnAdd()">Добавить упражнение</button>';
+    }
+    if (ptEdErr !== '' && !ptEd) { h += '<div class="error">' + esc(ptEdErr) + '</div>'; }
+    h += '<div class="row-sub" style="margin-top:8px;white-space:normal;">Упражнения от тренера менять нельзя, можно записать только свой результат.</div></div>';
+  }
+  document.getElementById('pt-train-body').innerHTML = h;
+}
+
+function ptCloseTrainEd() { ptEd = null; ptEdErr = ''; }
+
+/* --- прогресс и история --- */
+
+var ptPpName = '';
+var ptPpMetric = '';
+
+function ptProgData() {
+  var map = {};
+  var names = [];
+  var order = [];
+  var i, j, k;
+  for (i = 0; i < me.tr.length; i++) { order.push(i); }
+  order.sort(function (a, b) {
+    var x = me.tr[a].d + me.tr[a].t, y = me.tr[b].d + me.tr[b].t;
+    return x < y ? -1 : (x > y ? 1 : 0);
+  });
+  for (var oi = 0; oi < order.length; oi++) {
+    i = order[oi];
+    var it = me.tr[i];
+    if (it.s !== 'done' && it.s !== 'planned') { continue; }
+    var eff = ptEffEx(i);
+    for (j = 0; j < eff.length; j++) {
+      var sets = [];
+      for (k = 0; k < eff[j].s.length; k++) { if (!eff[j].s[k].cardio) { sets.push(eff[j].s[k]); } }
+      if (sets.length === 0) { continue; }
+      if (!map[eff[j].n]) { map[eff[j].n] = []; names.push(eff[j].n); }
+      map[eff[j].n].push({ d: it.d, sets: sets });
+    }
+  }
+  return { map: map, names: names };
+}
+
+function ptNum(x) {
+  var v = parseFloat(String(x).replace(',', '.'));
+  return isNaN(v) ? 0 : v;
+}
+
+function ptProgOpen() {
+  ptProgRender();
+  var box = document.getElementById('pt-prog');
+  box.style.display = 'block';
+  box.scrollTop = 0;
+}
+
+function ptProgClose() {
+  document.getElementById('pt-prog').style.display = 'none';
+}
+
+function ptProgPick(v) { ptPpName = v; ptPpMetric = ''; ptProgRender(); }
+function ptProgMetric(v) { ptPpMetric = v; ptProgRender(); }
+
+function ptProgRender() {
+  var d = ptProgData();
+  var h = '<h1 style="margin:8px 0 4px 0;">Прогресс и история</h1>';
+  if (d.names.length === 0) {
+    h += '<div class="empty">Пока нет записанных подходов. Откройте тренировку и запишите результат упражнения.</div>';
+    document.getElementById('pt-prog-body').innerHTML = h;
+    return;
+  }
+  if (ptPpName === '' || !d.map[ptPpName]) { ptPpName = d.names[0]; }
+  var rec = d.map[ptPpName];
+  var hasW = false;
+  var i, k;
+  for (i = 0; i < rec.length; i++) { for (k = 0; k < rec[i].sets.length; k++) { if (ptNum(rec[i].sets[k].weight) > 0) { hasW = true; } } }
+  var metric = ptPpMetric;
+  if (metric === '' || (!hasW && metric !== 'r')) { metric = hasW ? 'w' : 'r'; }
+  var pts = [];
+  for (i = 0; i < rec.length; i++) {
+    var best = 0, vol = 0, bestR = 0;
+    for (k = 0; k < rec[i].sets.length; k++) {
+      var w = ptNum(rec[i].sets[k].weight), r = ptNum(rec[i].sets[k].reps);
+      if (w > best) { best = w; }
+      if (r > bestR) { bestR = r; }
+      vol = vol + (w > 0 ? w : 1) * r;
+    }
+    var v = metric === 'w' ? best : (metric === 'v' ? Math.round(vol) : bestR);
+    pts.push({ d: rec[i].d, v: v });
+  }
+  var shown = pts.length > 10 ? pts.slice(pts.length - 10) : pts;
+  var opts = '';
+  for (i = 0; i < d.names.length; i++) { opts += '<option value="' + esc(d.names[i]) + '"' + (d.names[i] === ptPpName ? ' selected' : '') + '>' + esc(d.names[i]) + '</option>'; }
+  var unit = metric === 'w' ? 'кг' : (metric === 'v' ? 'объём' : 'повторов');
+  var first = pts[0].v, last = pts[pts.length - 1].v;
+  var diff = Math.round((last - first) * 100) / 100;
+  var bestAll = 0;
+  for (i = 0; i < pts.length; i++) { if (pts[i].v > bestAll) { bestAll = pts[i].v; } }
+  var mb = function (key, name) { return '<button class="small-btn' + (metric === key ? ' ok' : '') + '" onclick="ptProgMetric(\'' + key + '\')">' + name + '</button>'; };
+  h += '<select class="input" onchange="ptProgPick(this.value)">' + opts + '</select>' +
+    '<div style="display:grid;grid-template-columns:repeat(' + (hasW ? 3 : 1) + ',1fr);gap:6px;margin-bottom:12px;">' + (hasW ? mb('w', 'Вес') + mb('v', 'Объём') : '') + mb('r', 'Повторы') + '</div>' +
+    '<div class="card"><div class="muted" style="margin-bottom:6px;">' + esc(ptPpName) + ', ' + unit + '</div>' + progChartHtml(shown) + '</div>' +
+    '<div class="grid2" style="margin-bottom:12px;">' +
+    ptTile('Было', first, 'blue') + ptTile('Стало', last, 'green') +
+    ptTile('Изменение', (diff > 0 ? '+' : '') + diff, diff >= 0 ? 'amber' : 'violet') + ptTile('Лучший', bestAll, 'violet') + '</div>' +
+    '<div class="sec-title">История: ' + esc(ptPpName) + '</div>';
+  for (i = rec.length - 1; i >= 0; i--) {
+    var parts = [];
+    for (k = 0; k < rec[i].sets.length; k++) { parts.push(setRight(rec[i].sets[k])); }
+    h += '<div class="card" style="padding:12px 14px;margin-bottom:8px;"><div class="row-name">' + formatDate(rec[i].d) + '</div><div class="row-sub" style="white-space:normal;">' + esc(parts.join(', ')) + '</div></div>';
+  }
+  document.getElementById('pt-prog-body').innerHTML = h;
+}
+
 function ptOpenTrain(i) {
   ptTrI = i;
   ptTrEx = -1;
+  ptEd = null;
+  ptEdErr = '';
   ptTrainRender();
   var box = document.getElementById('pt-train');
   box.style.display = 'block';
@@ -6062,44 +6713,6 @@ function ptCloseTrain() {
 function ptTrainEx(k) {
   ptTrEx = (ptTrEx === k) ? -1 : k;
   ptTrainRender();
-}
-
-function ptTrainRender() {
-  var it = me.tr[ptTrI];
-  if (!it) { return; }
-  var title = (it.s === 'done' && ptDoneNo[ptTrI]) ? 'Тренировка ' + ptDoneNo[ptTrI] : 'Занятие';
-  var chipSt = 'display:inline-block;border-radius:14px;padding:7px 12px;font-size:14px;font-weight:600;margin:0 8px 8px 0;';
-  var h = '<h1 style="margin:8px 0 4px 0;">' + title + '</h1>' +
-    '<div class="row-sub" style="font-size:15px;">' + formatDate(it.d) + ' · ' + esc(it.u > 0 ? it.t + '–' + addMinutes(it.t, it.u) + ', ' + it.u + ' мин' : it.t) + '</div>' +
-    '<div style="margin:12px 0 10px 0;">' +
-    '<span style="' + chipSt + 'background:var(--tint);color:var(--accent);">' + statusLabel(it.s) + '</span>' +
-    (it.f ? '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + esc(it.f) + '</span>' : '') +
-    '<span style="' + chipSt + 'background:var(--field);color:var(--ink);">' + (it.x ? it.x.length : 0) + ' ' + exWord(it.x ? it.x.length : 0) + '</span></div>';
-  if (!it.x || it.x.length === 0) {
-    h += '<div class="empty">Программа пока не добавлена</div>';
-  }
-  for (var i = 0; i < (it.x ? it.x.length : 0); i++) {
-    var ex = it.x[i];
-    var plan = ex.ps || [];
-    var done = ex.s || [];
-    var open = (ptTrEx === i);
-    var sm = setsSummary(plan.length > 0 ? plan : done);
-    var kind = boxArtKind(ex.n) || ART_GROUP[groups[ex.gi]] || 'kettle';
-    h += '<div style="border-radius:18px;background:var(--card);border:' + (open ? '2px solid var(--accent)' : '1px solid var(--line)') + ';margin-bottom:10px;padding:10px 12px;">' +
-      '<button class="row-btn" style="display:flex;align-items:center;gap:12px;width:100%;min-height:52px;text-align:left;" onclick="ptTrainEx(' + i + ')">' +
-      '<span class="muted" style="font-weight:700;width:24px;' + (open ? 'color:var(--accent);' : '') + '">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' +
-      '<span style="display:flex;flex:none;">' + art(kind, 48) + '</span>' +
-      '<span style="flex:1;min-width:0;font-weight:700;font-size:17px;white-space:normal;">' + esc(ex.n) + '</span>' +
-      '<span class="muted" style="font-size:15px;white-space:nowrap;">' + esc(sm) + '</span></button>';
-    if (open) {
-      if (plan.length > 0) { h += ptSetRowsHtml(plan, done.length > 0 ? 'План' : ''); }
-      else if (ex.p) { h += '<div class="row-sub" style="margin-top:8px;white-space:normal;">План: ' + esc(ex.p) + '</div>'; }
-      if (done.length > 0) { h += ptSetRowsHtml(done, 'Выполнено'); }
-      if (plan.length === 0 && done.length === 0 && !ex.p) { h += '<div class="row-sub" style="margin-top:8px;">Подходы пока не добавлены</div>'; }
-    }
-    h += '</div>';
-  }
-  document.getElementById('pt-train-body').innerHTML = h;
 }
 
 function exWord(n) {
@@ -6138,7 +6751,7 @@ function ptToggle(i) {
 function ptRenderTrainings() {
   var today = todayKey();
   document.getElementById('pt-hello').innerHTML = 'Привет, ' + esc(me.name.split(' ')[0]);
-  ptSetStatus(ptUnsentMeals().length > 0 || (me.dataEdited && !me.dataSent) ? 'wait' : 'ok');
+  ptSetStatus(ptUnsentMeals().length > 0 || ptUnsentLogs().length > 0 || (me.dataEdited && !me.dataSent) ? 'wait' : 'ok');
   document.getElementById('pt-anketa').innerHTML = me.anketaDone ?
     '<div class="card" style="padding:12px 16px;"><div class="row-sub">Анкета отправлена тренеру</div><button class="small-btn" style="margin-top:8px;" onclick="ptStartAnketa()">Заполнить заново</button></div>' :
     '<div class="card"><div class="sec-title" style="margin-top:0;">Анкета для тренера</div><div class="row-sub">Заполните её за 2–3 минуты: цель, здоровье, опыт и образ жизни. Так тренер лучше подберёт нагрузку.</div><button class="add-btn" onclick="ptStartAnketa()">Заполнить анкету</button></div>';
@@ -6188,6 +6801,7 @@ function ptRenderTrainings() {
     if (!ptHideHist) { for (i = 0; i < hist.length; i++) { html += ptRowHtml(hist[i]); } }
   }
   if (me.tr.length === 0) { html = '<div class="empty">Тренировок пока нет</div>'; }
+  if (me.tr.length > 0) { html = '<button class="big-btn big-dark" style="margin:0 0 12px 0;" onclick="ptProgOpen()">Прогресс и история</button>' + html; }
   document.getElementById('pt-list').innerHTML = html;
 }
 
@@ -6471,7 +7085,8 @@ function ptOpenSend() {
   var dataFlag = me.dataEdited && !me.dataSent;
   var mv = [];
   for (i = 0; i < mKeys.length; i++) { mv.push(me.m[mKeys[i]] || ''); }
-  var obj = { v: 1, id: me.cid, n: me.name, d: dataFlag ? [me.phone, me.age, me.height, me.weight] : null, m: dataFlag ? mv : null, ml: [] };
+  var logKeys = ptUnsentLogs();
+  var obj = { v: 1, id: me.cid, n: me.name, d: dataFlag ? [me.phone, me.age, me.height, me.weight] : null, m: dataFlag ? mv : null, ml: [], tl: ptLogsPack(logKeys) };
   var build = function () {
     obj.ml = [];
     for (var k = 0; k < unsent.length; k++) {
@@ -6499,7 +7114,8 @@ function ptOpenSend() {
     }
     lines.push('');
   }
-  var nothing = (!dataFlag && unsent.length === 0);
+  if (logKeys.length > 0) { lines.push('Результаты тренировок: ' + logKeys.length); lines.push(''); }
+  var nothing = (!dataFlag && unsent.length === 0 && logKeys.length === 0);
   if (!nothing) {
     lines.push('Код обновления (не удаляйте):');
     lines.push('FCU:' + b64enc(JSON.stringify(obj)));
@@ -6508,6 +7124,7 @@ function ptOpenSend() {
   ptSendUids = [];
   for (i = 0; i < unsent.length; i++) { ptSendUids.push(unsent[i].uid); }
   ptSendData = dataFlag;
+  ptSendLogs = logKeys;
   var ph = '';
   var photos = 0;
   for (i = 0; i < unsent.length; i++) {
@@ -6517,7 +7134,7 @@ function ptOpenSend() {
     }
   }
   document.getElementById('ps-summary').innerHTML = nothing ? 'Нечего отправлять: новых записей и изменений данных нет.' :
-    'Будет отправлено: ' + (dataFlag ? 'данные и замеры, ' : '') + 'записей питания: ' + unsent.length + (photos > 0 ? ', фото: ' + photos : '') +
+    'Будет отправлено: ' + (dataFlag ? 'данные и замеры, ' : '') + (logKeys.length > 0 ? 'результаты тренировок: ' + logKeys.length + ', ' : '') + 'записей питания: ' + unsent.length + (photos > 0 ? ', фото: ' + photos : '') +
     (cut > 0 ? '. Старые записи не поместились, отправьте их отдельным обновлением после этого.' : '.');
   document.getElementById('ps-text').value = ptSendText;
   document.getElementById('ps-photos').innerHTML = ph;
@@ -6534,6 +7151,7 @@ function ptMarkSent() {
     for (var j = 0; j < ptSendUids.length; j++) { if (me.meals[i].uid === ptSendUids[j]) { me.meals[i].sent = true; } }
   }
   if (ptSendData) { me.dataSent = true; }
+  for (var q = 0; q < ptSendLogs.length; q++) { if (me.log && me.log[ptSendLogs[q]]) { me.log[ptSendLogs[q]].sent = true; } }
   saveMeStore();
 }
 
@@ -7025,6 +7643,7 @@ function trViewRender() {
     h += '</div>';
   }
   h += '<button class="big-btn big-green" style="margin-top:16px;" onclick="trEdit()">Редактировать</button>';
+  if (!t.groupId) { h += '<button class="big-btn big-dark" style="margin-top:10px;" onclick="ccOpen(' + t.id + ')">Сменить клиента</button>'; }
   document.getElementById('tr-view-body').innerHTML = h;
 }
 
@@ -9063,6 +9682,9 @@ function trainingCardHtml(tr) {
       html += '<button class="small-btn sbtn sbtn-' + b[0] + (st === b[0] ? ' sel' : '') + '" onclick="setStatus(' + tr.id + ',\'' + b[0] + '\')">' + SB_ICONS[b[0]] + '<span>' + b[1] + '</span></button>';
     }
     html += '</div>';
+    if (!tr.groupId) {
+      html += '<button class="small-btn" style="margin-top:8px;" onclick="ccOpen(' + tr.id + ')">Сменить клиента</button>';
+    }
     if (tr.seriesId) {
       html += '<button class="small-btn" style="margin-top:8px;" onclick="deleteSeries(' + tr.id + ')">Удалить это и следующие повторы</button>';
     }
@@ -10991,9 +11613,8 @@ function groupProgramHtml(g) {
   h += '<div class="label">Новое упражнение</div><select class="input" id="g-lib" onchange="fillFromLibrary(\'g-lib\',\'g-ex-name\')">' + groupLibOptions() + '</select>' +
     '<div class="label">День недели</div>' + gpDaySelect('g-ex-day') +
     '' +
-    '<input class="input" type="text" id="g-ex-name" list="g-ex-list" placeholder="Или введите своё название" style="margin-top:8px;"><datalist id="g-ex-list">';
-  for (var d = 0; d < BOX_DRILLS.length; d++) { h += '<option value="' + BOX_DRILLS[d] + '"></option>'; }
-  h += '</datalist><div class="error" id="g-ex-err"></div><button class="add-btn" onclick="groupProgAdd()">Добавить упражнение</button></div>';
+    '<input class="input" type="text" id="g-ex-name" placeholder="Или введите своё название" style="margin-top:8px;">';
+  h += '<div class="error" id="g-ex-err"></div><button class="add-btn" onclick="groupProgAdd()">Добавить упражнение</button></div>';
   return h;
 }
 
